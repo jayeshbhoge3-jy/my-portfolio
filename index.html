@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,10 +45,10 @@
     }
 
     /* ── PASS-THROUGH CLICKS TO 3D BACKGROUND ── */
-    /* We make large containers pass clicks through to the 3D canvas so you can drag the island anywhere */
     main, section, #home { pointer-events: none; }
-    /* Re-enable clicks strictly on the content blocks */
-    .hero-heading, .hi-text, .about-card, .section-title, .project-card, .journey-card, .skill-card, .contact-grid, nav, .social-icons, footer { 
+    
+    /* Re-enable clicks strictly on the content blocks, INCLUDING SLIDER */
+    .hero-heading, .hi-text, .about-card, .section-title, .project-card, .projects-track, .slider-controls, .journey-card, .skill-card, .contact-grid, nav, .social-icons, footer { 
       pointer-events: auto; 
     }
 
@@ -303,20 +302,50 @@
       text-transform: uppercase;
     }
 
-    /* ── PROJECTS ── */
-    .projects-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0;
-      max-width: 1200px;
+    /* ── PROJECTS SLIDER ── */
+    .projects-slider-container {
+      position: relative;
+      width: 100%;
+      max-width: 1300px;
       margin: 0 auto;
     }
+    
+    .projects-track {
+      display: flex;
+      gap: 2rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 3rem 1rem; /* Padding allows space for the scale-up shadow effect */
+      -ms-overflow-style: none; /* IE and Edge */
+      scrollbar-width: none; /* Firefox */
+    }
+    
+    .projects-track::-webkit-scrollbar {
+      display: none; /* Chrome, Safari and Opera */
+    }
+
     .project-card {
+      scroll-snap-align: center;
+      flex: 0 0 calc(33.333% - 1.33rem); /* Show 3 cards on desktop */
       position: relative;
       height: 520px;
+      border-radius: 12px;
       overflow: hidden;
       cursor: pointer;
+      opacity: 0.5;
+      transform: scale(0.9);
+      transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.5s ease, box-shadow 0.5s ease;
     }
+    
+    /* Animated Active State when swiping/sliding */
+    .project-card.active {
+      opacity: 1;
+      transform: scale(1.05); /* Pops out */
+      box-shadow: 0 15px 35px rgba(0, 212, 255, 0.15);
+      z-index: 2;
+    }
+
     .project-card .card-bg {
       position: absolute;
       top: 0; left: 0;
@@ -324,19 +353,22 @@
       transition: transform 0.6s ease;
       filter: brightness(0.4);
     }
-    .project-card:hover .card-bg {
+    
+    .project-card.active:hover .card-bg {
       transform: scale(1.08);
       filter: brightness(0.6);
     }
+    
     .project-card .card-content {
       position: absolute;
       top: 0; left: 0; right: 0;
       padding: 2rem;
-      background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 60%, rgba(0,0,0,0.7) 100%);
+      background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 60%, rgba(0,0,0,0.8) 100%);
       height: 100%;
       display: flex;
       flex-direction: column;
     }
+    
     .project-card h3 {
       font-size: 1.6rem;
       font-weight: 700;
@@ -394,6 +426,31 @@
       width: 16px;
       height: 16px;
       fill: currentColor;
+    }
+
+    /* Slider Controls */
+    .slider-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    .slider-btn {
+      background: rgba(10, 20, 45, 0.6);
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      color: #00d4ff;
+      width: 50px; height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s;
+      backdrop-filter: blur(5px);
+    }
+    .slider-btn:hover {
+      background: #00d4ff;
+      color: #000;
+      transform: scale(1.1);
+      box-shadow: 0 0 15px rgba(0,212,255,0.4);
     }
 
     /* ── JOURNEY CARDS ── */
@@ -633,6 +690,9 @@
     .animate-on-scroll:nth-child(4) { transition-delay: 0.45s; }
 
     /* ── RESPONSIVE ── */
+    @media (max-width: 1024px) {
+      .project-card { flex: 0 0 calc(50% - 1rem); }
+    }
     @media (max-width: 768px) {
       nav { padding: 0 1rem; }
       .nav-links {
@@ -651,18 +711,16 @@
       .nav-links.open { display: flex; }
       .hamburger { display: flex; }
 
-      .projects-grid { grid-template-columns: 1fr; }
-      .project-card { height: 400px; }
+      .project-card { 
+        flex: 0 0 90%; /* Leaves a small gap to hint at swiping */
+        height: 480px; 
+      }
       .skills-grid { grid-template-columns: 1fr; }
       .contact-grid { grid-template-columns: 1fr; padding: 2rem; }
       .hero-heading { font-size: 2.2rem; }
       .section-title-projects { font-size: 3rem; }
       .social-icons { display: none; }
       section { padding: 4rem 1rem; }
-    }
-
-    @media (max-width: 1024px) and (min-width: 769px) {
-      .projects-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
     footer {
@@ -679,7 +737,7 @@
 </head>
 <body>
 
-  <!-- VERY IMPORTANT: The new 3D Background Canvas -->
+  <!-- BACKGROUND CANVAS -->
   <canvas id="bgCanvas"></canvas>
 
   <!-- Fixed Social Icons -->
@@ -738,79 +796,125 @@
       <div class="drag-hint">✨ Drag anywhere to rotate the 3D World! ✨</div>
     </section>
 
-    <!-- Projects -->
+    <!-- Projects - NOW WITH SLIDER -->
     <section id="projects">
-      <div class="section-title section-title-projects">PROJECTS</div>
-      <div class="projects-grid">
-        <div class="project-card animate-on-scroll">
-          <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1555949963-aa79dcee57d5?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-          <div class="card-content">
-            <h3>Smart Surveillance for Missing Child</h3>
-            <div class="period">Dec 2024 – May 2025</div>
-            <p>AI-powered missing child identification system using CNN and Multiclass SVM. Flutter mobile app connected to Flask REST API with face recognition and real-time Appwrite storage. Containerized with Docker.</p>
-            <div class="tags">
-              <span class="tag">Python</span>
-              <span class="tag">CNN</span>
-              <span class="tag">Flask</span>
-              <span class="tag">Flutter</span>
-              <span class="tag">Appwrite</span>
-              <span class="tag">Docker</span>
+      <div class="section-title section-title-projects animate-on-scroll">PROJECTS</div>
+      
+      <div class="projects-slider-container">
+        <!-- The Track for Swiping -->
+        <div class="projects-track" id="projectsTrack">
+          
+          <!-- PROJECT 1 -->
+          <div class="project-card animate-on-scroll">
+            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1555949963-aa79dcee57d5?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
+            <div class="card-content">
+              <h3>Smart Surveillance</h3>
+              <div class="period">Dec 2024 – May 2025</div>
+              <p>AI-powered missing child identification system using CNN and Multiclass SVM. Flutter mobile app connected to Flask REST API with face recognition and real-time Appwrite storage.</p>
+              <div class="tags">
+                <span class="tag">Python</span>
+                <span class="tag">CNN</span>
+                <span class="tag">Flask</span>
+                <span class="tag">Flutter</span>
+                <span class="tag">Docker</span>
+              </div>
+              <a href="https://github.com/jayeshbhoge3-jy/smart-surveillance-missing-child" target="_blank" rel="noopener" class="github-link">
+                <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                View on GitHub
+              </a>
             </div>
-            <a href="https://github.com/jayeshbhoge3-jy/smart-surveillance-missing-child" target="_blank" rel="noopener" class="github-link">
-              <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-              View on GitHub
-            </a>
           </div>
-        </div>
-        <div class="project-card animate-on-scroll">
-          <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-          <div class="card-content">
-            <h3>AlgoVisualizer</h3>
-            <div class="period">May 2024 – Nov 2024</div>
-            <p>Interactive tool to visualize sorting and pathfinding algorithms in real time using C++ and SFML. Implements QuickSort, MergeSort, Dijkstra, and A* with dynamic animations and performance tracking.</p>
-            <div class="tags">
-              <span class="tag">C++</span>
-              <span class="tag">SFML</span>
-              <span class="tag">OOP</span>
-              <span class="tag">Data Structures</span>
+
+          <!-- PROJECT 2 -->
+          <div class="project-card animate-on-scroll">
+            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
+            <div class="card-content">
+              <h3>AlgoVisualizer</h3>
+              <div class="period">May 2024 – Nov 2024</div>
+              <p>Interactive tool to visualize sorting and pathfinding algorithms in real time using C++ and SFML. Implements QuickSort, MergeSort, Dijkstra, and A* with dynamic animations.</p>
+              <div class="tags">
+                <span class="tag">C++</span>
+                <span class="tag">SFML</span>
+                <span class="tag">OOP</span>
+                <span class="tag">Algorithms</span>
+              </div>
+              <a href="https://github.com/jayeshbhoge3-jy/AlgoVisualizer" target="_blank" rel="noopener" class="github-link">
+                <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                View on GitHub
+              </a>
             </div>
-            <a href="https://github.com/jayeshbhoge3-jy/AlgoVisualizer" target="_blank" rel="noopener" class="github-link">
-              <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-              View on GitHub
-            </a>
           </div>
+
+          <!-- PROJECT 3 -->
+          <div class="project-card animate-on-scroll">
+            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1618477388954-7852f32655ec?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
+            <div class="card-content">
+              <h3>DevBoard Pro</h3>
+              <div class="period">May 2026</div>
+              <p>Full-stack developer portfolio SaaS with GitHub OAuth, AI-powered bio generation using Groq LLaMA, live GitHub stats, Redis view tracking. Deployed on Vercel with CI/CD.</p>
+              <div class="tags">
+                <span class="tag">Next.js</span>
+                <span class="tag">PostgreSQL</span>
+                <span class="tag">Redis</span>
+                <span class="tag">Groq AI</span>
+              </div>
+              <div style="display:flex; gap: 8px; flex-wrap: wrap;">
+                <a href="https://devboard-pro-fv7x.vercel.app" target="_blank" rel="noopener" class="github-link">
+                  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+                  Live Demo
+                </a>
+                <a href="https://github.com/jayeshbhoge3-jy/devboard-pro" target="_blank" rel="noopener" class="github-link">
+                  <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                  GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- PROJECT 4: NEW PROJECT PLACEHOLDER -->
+          <div class="project-card animate-on-scroll">
+            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
+            <div class="card-content">
+              <h3>ResumeIQ</h3>
+              <div class="period">June 2026</div>
+              <p>AI resume analyzer with ATS scoring using TF-IDF cosine similarity. Integrates Groq LLaMA 70B to auto-rewrite weak bullets. Deployed on Vercel & Render.</p>
+              <div class="tags">
+                <span class="tag">Next.js 14</span>
+                <span class="tag">FastAPI</span>
+                <span class="tag">Groq AI</span>
+                <span class="tag">PostgreSQL</span>
+              </div>
+              <div style="display:flex; gap: 8px; flex-wrap: wrap;">
+                <a href="#" target="_blank" rel="noopener" class="github-link">
+                  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+                  Live Demo
+                </a>
+                <a href="https://github.com/jayeshbhoge3-jy/resumeiq" target="_blank" rel="noopener" class="github-link">
+                  <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                  GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+
         </div>
-<div class="project-card animate-on-scroll">
-  <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1618477388954-7852f32655ec?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-  <div class="card-content">
-    <h3>DevBoard Pro</h3>
-    <div class="period">May 2026</div>
-    <p>Full-stack developer portfolio SaaS with GitHub OAuth, AI-powered bio generation using Groq LLaMA, live GitHub stats, Redis view tracking, and dynamic OG images. Deployed on Vercel with CI/CD.</p>
-    <div class="tags">
-      <span class="tag">Next.js 14</span>
-      <span class="tag">TypeScript</span>
-      <span class="tag">PostgreSQL</span>
-      <span class="tag">Redis</span>
-      <span class="tag">Groq AI</span>
-      <span class="tag">Vercel</span>
-    </div>
-    <div style="display:flex; gap: 8px; flex-wrap: wrap;">
-      <a href="https://devboard-pro-fv7x.vercel.app" target="_blank" rel="noopener" class="github-link">
-        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
-        Live Demo
-      </a>
-      <a href="https://github.com/jayeshbhoge3-jy/devboard-pro" target="_blank" rel="noopener" class="github-link">
-        <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        GitHub
-      </a>
-    </div>
-  </div>
-</div>
+
+        <!-- Navigation Buttons -->
+        <div class="slider-controls">
+          <button class="slider-btn" id="prevBtn" aria-label="Previous Project">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
+          <button class="slider-btn" id="nextBtn" aria-label="Next Project">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          </button>
+        </div>
+      </div>
+
     </section>
 
     <!-- Journey So Far -->
     <section id="journey">
-      <div class="section-title section-title-journey">JOURNEY SO FAR</div>
+      <div class="section-title section-title-journey animate-on-scroll">JOURNEY SO FAR</div>
       <div class="journey-card animate-on-scroll">
         <h3>Software Developer, Creative Web Solution</h3>
         <div class="date">Sep 2025 – Present | Pune, India</div>
@@ -843,7 +947,7 @@
 
     <!-- Weapons in my Bag -->
     <section id="skills">
-      <div class="section-title section-title-skills">Weapons in my Bag</div>
+      <div class="section-title section-title-skills animate-on-scroll">Weapons in my Bag</div>
       <div class="skills-grid">
         <div class="skill-card animate-on-scroll">
           <h3>Languages</h3>
@@ -864,6 +968,7 @@
             <span class="skill-pill"><span class="dot"></span>Node.js</span>
             <span class="skill-pill"><span class="dot"></span>Express.js</span>
             <span class="skill-pill"><span class="dot"></span>Flask</span>
+            <span class="skill-pill"><span class="dot"></span>FastAPI</span>
             <span class="skill-pill"><span class="dot"></span>Django</span>
             <span class="skill-pill"><span class="dot"></span>Next.js</span>
             <span class="skill-pill"><span class="dot"></span>TypeScript</span>
@@ -896,7 +1001,7 @@
 
     <!-- Contact -->
     <section id="contact">
-      <div class="section-title section-title-contact">CONTACT ME</div>
+      <div class="section-title section-title-contact animate-on-scroll">CONTACT ME</div>
       <div class="contact-grid">
         <div class="contact-left animate-on-scroll">
           <h3>Say Hi!</h3>
@@ -919,7 +1024,6 @@
           <button class="email-btn" id="emailBtn">bhogejayesh@gmail.com</button>
         </div>
         <div class="animate-on-scroll">
-          <!-- Added action and method attributes for Formspree -->
           <form class="contact-form" id="contactForm" action="https://formspree.io/f/mwvzwjja" method="POST">
             <label for="formName">Name*</label>
             <input type="text" id="formName" name="name" required />
@@ -947,19 +1051,16 @@
     (function initEarthAndGalaxy() {
       const canvas = document.getElementById('bgCanvas');
       const scene = new THREE.Scene();
-      scene.fog = new THREE.Fog(0x030818, 100, 2500); // Linear fog pushed far back to reveal the solar system
+      scene.fog = new THREE.Fog(0x030818, 100, 2500);
 
-      // Setup Camera
       const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3000);
       camera.position.set(0, 0, 35);
 
-      // Setup Renderer
       const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setClearColor(0x030818, 1);
 
-      // Lights
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
       scene.add(ambientLight);
       const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -969,9 +1070,6 @@
       blueLight.position.set(-15, -10, -10);
       scene.add(blueLight);
 
-      // ==========================================
-      // HELPER: PLANET LABELS & ORBIT LINES
-      // ==========================================
       function createPlanetLabel(text, color) {
         const lblCanvas = document.createElement('canvas');
         const context = lblCanvas.getContext('2d');
@@ -1000,20 +1098,17 @@
           return new THREE.Line(geo, orbitMat);
       }
 
-      // ==========================================
-      // BUILD SOLAR SYSTEM - DYNAMIC PIVOTS
-      // ==========================================
       const solarSystem = new THREE.Group();
-      solarSystem.position.set(0, -30, -1200); // Placed deep into the screen
+      solarSystem.position.set(0, -30, -1200);
       scene.add(solarSystem);
 
-      // --- EARTH ---
+      // EARTH
       const earthOrbit = new THREE.Group();
       solarSystem.add(earthOrbit);
-      solarSystem.add(createOrbitLine(1200, 30)); // Earth orbit track
+      solarSystem.add(createOrbitLine(1200, 30));
 
       const earthGroup = new THREE.Group();
-      earthGroup.position.set(0, 30, 1200); // Relative to solarSystem (Places it at global 0,0,0)
+      earthGroup.position.set(0, 30, 1200);
       earthOrbit.add(earthGroup);
 
       const textureLoader = new THREE.TextureLoader();
@@ -1034,28 +1129,25 @@
       const atmosMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, side: THREE.BackSide });
       earthGroup.add(new THREE.Mesh(atmosGeo, atmosMat));
       
-      // Changed Earth label color to white to contrast with your cyan name!
       const earthLabel = createPlanetLabel("EARTH", "#ffffff");
       earthLabel.position.set(0, 16, 0);
       earthGroup.add(earthLabel);
 
-      // --- MOON ---
+      // MOON
       const moonOrbit = new THREE.Group();
-      earthGroup.add(moonOrbit); // Moon orbits the Earth
-      
+      earthGroup.add(moonOrbit);
       const moonGeo = new THREE.SphereGeometry(2.5, 32, 32);
       const moonMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, roughness: 0.8, metalness: 0.1 });
       const moon = new THREE.Mesh(moonGeo, moonMat);
-      moon.position.set(22, 0, 0); // Distance from Earth
+      moon.position.set(22, 0, 0);
       moonOrbit.add(moon);
-      
       const moonLine = createOrbitLine(22, 0);
       moonOrbit.add(moonLine);
 
-      // --- SATELLITE (Orbits Earth) ---
+      // SATELLITE
       const satelliteOrbitGroup = new THREE.Group();
       satelliteOrbitGroup.rotation.z = 0.5;
-      earthGroup.add(satelliteOrbitGroup); // Attached to Earth!
+      earthGroup.add(satelliteOrbitGroup);
 
       const satellite = new THREE.Group();
       satellite.position.set(16, 0, 0);
@@ -1069,7 +1161,7 @@
       const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1), dishMat); antenna.position.set(0, 0.5, 0); satellite.add(antenna);
       satelliteOrbitGroup.add(satellite);
 
-      // --- MARS ---
+      // MARS
       const marsOrbit = new THREE.Group();
       solarSystem.add(marsOrbit);
       solarSystem.add(createOrbitLine(Math.hypot(-40, 1050), 30));
@@ -1077,13 +1169,13 @@
       const marsGeo = new THREE.SphereGeometry(4, 32, 32);
       const marsMat = new THREE.MeshStandardMaterial({ color: 0xd14924, roughness: 0.8, metalness: 0.2 });
       const mars = new THREE.Mesh(marsGeo, marsMat);
-      mars.position.set(-40, 30, 1050); // Relative to solarSystem
+      mars.position.set(-40, 30, 1050);
       const marsLabel = createPlanetLabel("MARS", "#ff5533");
       marsLabel.position.set(0, 7, 0);
       mars.add(marsLabel);
       marsOrbit.add(mars);
 
-      // --- JUPITER ---
+      // JUPITER
       const jupOrbit = new THREE.Group();
       solarSystem.add(jupOrbit);
       solarSystem.add(createOrbitLine(Math.hypot(50, 850), 30));
@@ -1097,7 +1189,7 @@
       jupiter.add(jupLabel);
       jupOrbit.add(jupiter);
 
-      // --- SATURN ---
+      // SATURN
       const satOrbit = new THREE.Group();
       solarSystem.add(satOrbit);
       solarSystem.add(createOrbitLine(Math.hypot(-60, 600), 30));
@@ -1119,9 +1211,9 @@
       satGroup.add(satLabel);
       satOrbit.add(satGroup);
 
-      // --- SUN ---
+      // SUN
       const sun = new THREE.Group();
-      sun.position.set(0, 0, 0); // Center of solarSystem
+      sun.position.set(0, 0, 0);
       const sunCore = new THREE.Mesh(new THREE.SphereGeometry(120, 64, 64), new THREE.MeshBasicMaterial({ color: 0xffffee })); 
       sun.add(sunCore);
       const corona1 = new THREE.Mesh(new THREE.SphereGeometry(126, 64, 64), new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending }));
@@ -1136,7 +1228,7 @@
       const sunPointLight = new THREE.PointLight(0xffaa00, 3, 2000);
       sun.add(sunPointLight);
 
-      // --- ASTEROID BELT ---
+      // ASTEROID BELT
       const astCount = 2000;
       const astGeo = new THREE.TetrahedronGeometry(1.5, 1);
       const astMat = new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 1.0, metalness: 0.1 });
@@ -1144,7 +1236,7 @@
       const dummyAst = new THREE.Object3D();
       for(let i=0; i<astCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const radius = 900 + Math.random() * 100; // Between Mars and Jupiter
+        const radius = 900 + Math.random() * 100;
         const yOffset = (Math.random() - 0.5) * 30;
         dummyAst.position.set(Math.cos(angle) * radius, yOffset, Math.sin(angle) * radius);
         dummyAst.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
@@ -1153,20 +1245,15 @@
         dummyAst.updateMatrix();
         asteroidBelt.setMatrixAt(i, dummyAst.matrix);
       }
-      sun.add(asteroidBelt); // Asteroids spin with the sun
+      sun.add(asteroidBelt);
 
-      // ==========================================
-      // DYNAMIC CAMERA TRACKING SETUP
-      // ==========================================
-      // We attach invisible "anchors" to the planets. As the planets orbit, these anchors move with them,
-      // and the camera builds a smooth flight path through these moving anchors!
+      // DYNAMIC CAMERA TRACKING
       const earthCamAnchor = new THREE.Object3D(); earthCamAnchor.position.set(0, 0, 35); earthGroup.add(earthCamAnchor);
       const marsCamAnchor = new THREE.Object3D(); marsCamAnchor.position.set(0, 0, 40); mars.add(marsCamAnchor);
       const jupCamAnchor = new THREE.Object3D(); jupCamAnchor.position.set(0, 0, 70); jupiter.add(jupCamAnchor);
       const satCamAnchor = new THREE.Object3D(); satCamAnchor.position.set(0, 0, 70); satGroup.add(satCamAnchor);
-      const sunCamAnchor = new THREE.Object3D(); sunCamAnchor.position.set(0, 330, 800); solarSystem.add(sunCamAnchor); // Fixed above sun
+      const sunCamAnchor = new THREE.Object3D(); sunCamAnchor.position.set(0, 330, 800); solarSystem.add(sunCamAnchor);
 
-      // Reusable Vectors for optimal performance
       const pCam0 = new THREE.Vector3(); const pLook0 = new THREE.Vector3();
       const pCam1 = new THREE.Vector3(); const pLook1 = new THREE.Vector3();
       const pCam2 = new THREE.Vector3(); const pLook2 = new THREE.Vector3();
@@ -1177,13 +1264,8 @@
       const lookPath = new THREE.CatmullRomCurve3([pLook0, pLook1, pLook2, pLook3, pLook4]);
       window.currentLookAt = new THREE.Vector3();
 
-      // ==========================================
-      // GALAXY STARS (TWINKLING), NEBULAS & METEORS
-      // ==========================================
-      // 1. Base Twinkling Stars (Split into 3 groups for staggered twinkling)
-      const stars1 = { pos: [], col: [] };
-      const stars2 = { pos: [], col: [] };
-      const stars3 = { pos: [], col: [] };
+      // GALAXY
+      const stars1 = { pos: [], col: [] }; const stars2 = { pos: [], col: [] }; const stars3 = { pos: [], col: [] };
       const color = new THREE.Color();
 
       for(let i=0; i<3000; i++) {
@@ -1213,19 +1295,17 @@
       const particlesMesh1 = createStarLayer(stars1);
       const particlesMesh2 = createStarLayer(stars2);
       const particlesMesh3 = createStarLayer(stars3);
-      
       const starField = new THREE.Group();
       starField.add(particlesMesh1, particlesMesh2, particlesMesh3);
       scene.add(starField);
 
-      // 2. Nebula Clouds
+      // NEBULAS & METEORS
       const nebCanvas = document.createElement('canvas'); nebCanvas.width = 128; nebCanvas.height = 128;
       const nebCtx = nebCanvas.getContext('2d');
       const nebGrad = nebCtx.createRadialGradient(64,64,0, 64,64,64);
       nebGrad.addColorStop(0, 'rgba(0, 212, 255, 0.08)'); nebGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       nebCtx.fillStyle = nebGrad; nebCtx.fillRect(0,0,128,128);
       const nebMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(nebCanvas), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-      
       for(let i=0; i<40; i++) {
          const nebula = new THREE.Sprite(nebMat);
          const scale = 300 + Math.random() * 400; nebula.scale.set(scale, scale, 1);
@@ -1233,7 +1313,6 @@
          scene.add(nebula);
       }
 
-      // 3. Shooting Stars (Meteors)
       const meteors = [];
       for(let i=0; i<12; i++) {
         const metGeo = new THREE.CylinderGeometry(0.05, 0.2, 12, 4); metGeo.rotateX(Math.PI/2);
@@ -1243,9 +1322,7 @@
         scene.add(meteor); meteors.push(meteor);
       }
 
-      // ==========================================
-      // INTERACTIVITY: DRAG TO ROTATE & SCROLL
-      // ==========================================
+      // INTERACTIVITY
       let isDragging = false;
       let previousMousePosition = { x: 0, y: 0 };
       let targetRotation = { x: 0, y: 0 };
@@ -1272,68 +1349,53 @@
         camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // ==========================================
-      // ANIMATION LOOP
-      // ==========================================
       const clock = new THREE.Clock();
 
       function animate() {
         requestAnimationFrame(animate);
         const time = clock.getElapsedTime();
 
-        // 1. Dragging spins Earth
         if (!isDragging) targetRotation.y += 0.001; 
         earthGroup.rotation.y += (targetRotation.y - earthGroup.rotation.y) * 0.1;
         earthGroup.rotation.x += (targetRotation.x - earthGroup.rotation.x) * 0.1;
 
-        // 2. Majestic Orbit Speeds! Gentle movement, dialed down the acceleration so it's not chaotic
         let orbitSpeed = 0.0001 * (1 + scrollProgress * 2);
         earthOrbit.rotation.y += orbitSpeed * 1.0;
         marsOrbit.rotation.y += orbitSpeed * 1.5;
         jupOrbit.rotation.y += orbitSpeed * 2.0;
         satOrbit.rotation.y += orbitSpeed * 2.5;
 
-        // Rotate planets on their own axis
-        earth.rotation.y += 0.005;     // EARTH SPINS ON ITS AXIS
-        moon.rotation.y += 0.01;       // MOON SPINS ON ITS AXIS
-        moonOrbit.rotation.y += 0.008; // MOON ORBITS EARTH
-        
+        earth.rotation.y += 0.005;     
+        moon.rotation.y += 0.01;       
+        moonOrbit.rotation.y += 0.008; 
         mars.rotation.y += 0.004; jupiter.rotation.y += 0.002; satGroup.rotation.y += 0.001; sun.rotation.y += 0.0005; 
 
-        // 3. Move Shooting Stars
         meteors.forEach(m => {
             m.position.z += m.userData.speed; m.position.x -= m.userData.speed * 0.1;
             if(m.position.z > 200) m.position.set((Math.random()-0.5)*1000, (Math.random()-0.5)*500, -2500);
         });
 
-        // 4. Background Galaxy, Twinkling Stars & Satellite
         starField.rotation.y = time * 0.005; 
         starField.rotation.x = time * 0.002;
         
-        // Magical Twinkling Effect
         particlesMesh1.material.opacity = 0.5 + Math.sin(time * 2.0) * 0.5;
         particlesMesh2.material.opacity = 0.5 + Math.sin(time * 3.1) * 0.5;
         particlesMesh3.material.opacity = 0.5 + Math.sin(time * 1.5) * 0.5;
 
-        satelliteOrbitGroup.rotation.y = (time * 0.15) + (scrollProgress * Math.PI * 2); // Dialed down satellite scroll spin
+        satelliteOrbitGroup.rotation.y = (time * 0.15) + (scrollProgress * Math.PI * 2);
         satellite.rotation.x = time * 0.5; satellite.rotation.z = Math.sin(time * 0.5) * 0.2;
 
-        // 5. UPDATE DYNAMIC CAMERA PATH
-        // We get the actual live world positions of every planet in their current orbit
         earthCamAnchor.getWorldPosition(pCam0); earthGroup.getWorldPosition(pLook0);
         marsCamAnchor.getWorldPosition(pCam1); mars.getWorldPosition(pLook1);
         jupCamAnchor.getWorldPosition(pCam2); jupiter.getWorldPosition(pLook2);
         satCamAnchor.getWorldPosition(pCam3); satGroup.getWorldPosition(pLook3);
         sunCamAnchor.getWorldPosition(pCam4); sun.getWorldPosition(pLook4);
 
-        // Fetch the point on our dynamic curve based on scroll progress
         const targetCamPos = camPath.getPointAt(scrollProgress);
         const targetLookPos = lookPath.getPointAt(scrollProgress);
 
-        // Apply mouse parallax to the camera
         targetCamPos.x += mouseX * 2; targetCamPos.y += mouseY * 2;
 
-        // Smoothly glide camera to the moving targets
         camera.position.lerp(targetCamPos, 0.05);
         window.currentLookAt.lerp(targetLookPos, 0.05);
         camera.lookAt(window.currentLookAt);
@@ -1343,7 +1405,7 @@
       animate();
     })();
 
-    // ── 2. INTERSECTION OBSERVER (FADE ANIMATIONS) ──
+    // ── 2. SCROLL ANIMATIONS (INTERSECTION OBSERVER) ──
     (function scrollAnimations() {
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -1356,7 +1418,47 @@
       document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
     })();
 
-    // ── 3. HAMBURGER MENU ──
+    // ── 3. PROJECTS SLIDER LOGIC ──
+    (function initProjectsSlider() {
+      const track = document.getElementById('projectsTrack');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const cards = document.querySelectorAll('.project-card');
+
+      // Observer to toggle active class for Scale Animation
+      const sliderObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('active');
+          } else {
+            entry.target.classList.remove('active');
+          }
+        });
+      }, {
+        root: track,
+        threshold: 0.5 // Triggers when 50% of the card is visible inside the slider track
+      });
+
+      cards.forEach(card => sliderObserver.observe(card));
+
+      // Scroll Button Actions
+      const getScrollAmount = () => {
+        // Calculate the width of one card + the gap to slide exactly one card length
+        const cardWidth = cards[0].offsetWidth;
+        const gap = parseFloat(window.getComputedStyle(track).gap) || 0;
+        return cardWidth + gap;
+      };
+
+      nextBtn.addEventListener('click', () => {
+        track.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
+      });
+
+      prevBtn.addEventListener('click', () => {
+        track.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
+      });
+    })();
+
+    // ── 4. HAMBURGER MENU ──
     document.getElementById('hamburger').addEventListener('click', function() {
       document.getElementById('navLinks').classList.toggle('open');
     });
@@ -1366,7 +1468,7 @@
       });
     });
 
-    // ── 4. SMOOTH SCROLL FOR NAV ──
+    // ── 5. SMOOTH SCROLL FOR NAV ──
     document.querySelectorAll('.nav-links a').forEach(link => {
       link.addEventListener('click', function(e) {
         e.preventDefault();
@@ -1377,7 +1479,7 @@
       });
     });
 
-    // ── 5. EMAIL COPY ──
+    // ── 6. EMAIL COPY ──
     document.getElementById('emailBtn').addEventListener('click', function() {
       const email = 'bhogejayesh@gmail.com';
       navigator.clipboard.writeText(email).then(() => {
@@ -1389,7 +1491,7 @@
       });
     });
 
-    // ── 6. CONTACT FORM (Connected to Formspree via AJAX) ──
+    // ── 7. CONTACT FORM (Connected to Formspree) ──
     document.getElementById('contactForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const form = this;
@@ -1411,9 +1513,8 @@
 
         if (response.ok) {
           btn.textContent = '✓ Message Sent!';
-          form.reset(); // Clear the form fields
+          form.reset();
         } else {
-          // If you haven't replaced the endpoint URL yet, it will fail gracefully
           btn.textContent = '❌ Setup Required';
           console.error("Formspree endpoint not configured.");
         }
@@ -1421,14 +1522,13 @@
         btn.textContent = '❌ Network Error';
       }
 
-      // Reset button state after 3 seconds
       setTimeout(() => {
         btn.textContent = 'Submit';
         btn.disabled = false;
       }, 3000);
     });
 
-    // ── 7. CLOSE NAV ON SCROLL (mobile) ──
+    // ── 8. CLOSE NAV ON SCROLL (mobile) ──
     window.addEventListener('scroll', () => {
       const links = document.getElementById('navLinks');
       if (links.classList.contains('open') && window.innerWidth <= 768) {
