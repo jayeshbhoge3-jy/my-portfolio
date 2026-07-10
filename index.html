@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Jayesh Bhoge — Full Stack Developer & DevOps Enthusiast</title>
   <meta name="description" content="Portfolio of Jayesh Bhoge — Full Stack Developer, DevOps Enthusiast. React, Node.js, Flask, Docker." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2300d4ff'/><text x='16' y='22' text-anchor='middle' fill='%23000000' font-size='18' font-weight='bold' font-family='sans-serif'>JB</text></svg>" />
@@ -18,14 +18,16 @@
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; width: 100%; overflow-x: hidden; }
 
-    /* The body is transparent so the 3D Canvas shines through */
+    /* The body is transparent so the 3D Canvas shines through. We hide default cursor for the custom one. */
     body {
-      background: transparent;
+      background: #030818; /* fallback color */
       color: white;
       font-family: 'Segoe UI', system-ui, sans-serif;
       overflow-x: hidden;
+      width: 100%;
+      cursor: none !important;
     }
 
     ::-webkit-scrollbar { width: 6px; }
@@ -35,712 +37,437 @@
 
     ::selection { background: rgba(0,212,255,0.3); }
 
-    /* ── 3D CANVAS BACKGROUND ── */
-    #bgCanvas {
+    /* ── CUSTOM CURSOR ── */
+    #customCursor {
       position: fixed;
       top: 0; left: 0;
-      width: 100vw; height: 100vh;
-      z-index: -1;
-      /* Notice: No pointer-events:none here so we CAN drag the scene! */
+      width: 24px; height: 24px;
+      pointer-events: none;
+      z-index: 10001; /* Above everything */
+      transform: translate(-50%, -50%);
+      will-change: transform;
+      filter: drop-shadow(0 0 6px rgba(0,212,255,0.8));
+    }
+    .cursor-icon {
+      width: 100%; height: 100%;
+      transition: transform 0.2s ease;
+    }
+    #customCursor.hover .cursor-icon {
+      transform: scale(1.4);
+      filter: drop-shadow(0 0 10px #ffb400);
+    }
+    #customCursor.hover svg path.ship { fill: #ffb400; }
+    
+    /* Hiding default cursor everywhere */
+    a, button, input, textarea, .orbit-node, .nav-logo { cursor: none !important; }
+
+    /* Touch Device Override - Disables custom cursor on mobile/tablets completely */
+    @media (hover: none) and (pointer: coarse) {
+      #customCursor { display: none !important; }
+      body, a, button, input, textarea, .orbit-node, .nav-logo { cursor: auto !important; }
+    }
+
+    /* ── INTRO SCREEN ── */
+    #introScreen {
+      position: fixed; inset: 0; z-index: 10000;
+      background: radial-gradient(circle at center, #0a1230 0%, #02040a 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
+      overflow: hidden; padding: 1rem; text-align: center;
+    }
+    .intro-stars {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)), radial-gradient(1px 1px at 40px 70px, #00d4ff, rgba(0,0,0,0)), radial-gradient(1.5px 1.5px at 90px 40px, #ffb400, rgba(0,0,0,0));
+      background-repeat: repeat; background-size: 150px 150px;
+      animation: drift 60s linear infinite; opacity: 0.5;
+    }
+    @keyframes drift { from { transform: translateY(0); } to { transform: translateY(-150px); } }
+    .intro-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 6rem);
+      font-weight: 900; color: transparent;
+      -webkit-text-stroke: 2px #00d4ff;
+      text-shadow: 0 0 20px rgba(0,212,255,0.6), 0 0 40px rgba(255,180,0,0.4);
+      background: linear-gradient(90deg, #00d4ff, #ffb400, #00d4ff);
+      background-size: 200% auto; -webkit-background-clip: text;
+      position: relative; z-index: 2;
+      animation: glitchReveal 2s cubic-bezier(0.25, 1, 0.5, 1) forwards, gradientMove 4s linear infinite;
+      opacity: 0; transform: translateY(20px) scale(0.9);
+      word-wrap: break-word; line-height: 1.2;
+    }
+    @keyframes glitchReveal {
+      0% { opacity: 0; transform: translateY(20px) scale(0.9); filter: blur(10px); }
+      30% { opacity: 1; transform: translateY(-5px) scale(1.02); filter: blur(2px); text-shadow: -4px 0 #ffb400, 4px 0 #00d4ff; }
+      40% { transform: translateY(2px) scale(0.99); filter: blur(0px); text-shadow: 4px 0 #ffb400, -4px 0 #00d4ff; }
+      50% { transform: translateY(0) scale(1); text-shadow: 0 0 20px rgba(0,212,255,0.6), 0 0 40px rgba(255,180,0,0.4); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes gradientMove { to { background-position: 200% center; } }
+    .intro-rocket {
+      position: absolute; width: 80px; height: 80px;
+      top: 60%; left: -20%; z-index: 3;
+      filter: drop-shadow(0 0 15px #00d4ff);
+      animation: rocketFlyby 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes rocketFlyby {
+      0% { left: -20%; top: 70%; transform: rotate(15deg) scale(0.5); opacity: 0; }
+      20% { opacity: 1; }
+      100% { left: 120%; top: 30%; transform: rotate(35deg) scale(1.5); opacity: 1; }
+    }
+    .intro-skip {
+      position: absolute; bottom: 2rem;
+      font-family: 'Orbitron', sans-serif; font-size: 0.8rem;
+      color: rgba(255,255,255,0.5); letter-spacing: 2px;
+      animation: pulseHint 2s infinite; z-index: 2; cursor: pointer;
+    }
+
+    /* ── 3D CANVAS BACKGROUND ── */
+    #bgCanvas {
+      position: fixed; top: 0; left: 0;
+      width: 100vw; height: 100vh; z-index: -1;
     }
 
     /* ── PASS-THROUGH CLICKS TO 3D BACKGROUND ── */
     main, section, #home { pointer-events: none; }
     
-    /* Re-enable clicks strictly on the content blocks, INCLUDING SLIDER */
-    .hero-heading, .hi-text, .about-card, .section-title, .project-card, .projects-track, .slider-controls, .journey-card, .skill-card, .contact-grid, nav, .social-icons, footer { 
+    /* Re-enable clicks strictly on the content blocks */
+    .hero-heading, .hi-text, .about-card, .section-title, .journey-card, .skill-card, .contact-grid, nav, .social-icons, footer, .orbit-wrap, .orbit-nav-btn { 
       pointer-events: auto; 
     }
 
     /* ── SOCIAL ICONS ── */
     .social-icons {
-      position: fixed;
-      right: 1.5rem;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      position: fixed; right: 1.5rem; top: 50%;
+      transform: translateY(-50%); z-index: 100;
+      display: flex; flex-direction: column; gap: 12px;
     }
     .social-icons a {
-      width: 42px; height: 42px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.1);
-      border: 1px solid rgba(255,255,255,0.2);
+      width: 42px; height: 42px; border-radius: 50%;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
       display: flex; align-items: center; justify-content: center;
-      color: white; text-decoration: none;
-      backdrop-filter: blur(5px);
+      color: white; text-decoration: none; backdrop-filter: blur(5px);
       transition: background 0.3s, transform 0.3s;
     }
-    .social-icons a:hover {
-      background: rgba(0,212,255,0.3);
-      transform: scale(1.15);
-    }
-    .social-icons a svg {
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
-    }
+    .social-icons a:hover { background: rgba(0,212,255,0.3); transform: scale(1.15); }
+    .social-icons a svg { width: 20px; height: 20px; fill: currentColor; }
 
     /* ── NAVBAR ── */
     nav {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      z-index: 1000;
-      background: rgba(3, 8, 24, 0.75);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: rgba(3, 8, 24, 0.75); backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(255,255,255,0.05);
-      padding: 0 2rem;
-      height: 65px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      padding: 0 2rem; height: 65px;
+      display: flex; align-items: center; justify-content: space-between;
     }
-    .nav-logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
     .nav-logo .logo-box {
-      width: 32px; height: 32px;
-      background: white;
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 900;
-      font-size: 15px;
-      color: #000;
+      width: 32px; height: 32px; background: white; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 15px; color: #000;
     }
-    .nav-logo span {
-      font-weight: 700;
-      font-size: 16px;
-      color: white;
-    }
-    .nav-links {
-      display: flex;
-      gap: 2rem;
-      list-style: none;
-      align-items: center;
-    }
+    .nav-logo span { font-weight: 700; font-size: 16px; color: white; white-space: nowrap; }
+    .nav-links { display: flex; gap: 2rem; list-style: none; align-items: center; }
     .nav-links a {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.75rem;
-      letter-spacing: 2px;
-      color: white;
-      text-transform: uppercase;
-      text-decoration: none;
-      transition: color 0.3s;
+      font-family: 'Orbitron', sans-serif; font-size: 0.75rem; letter-spacing: 2px;
+      color: white; text-transform: uppercase; text-decoration: none; transition: color 0.3s;
     }
-    .nav-links a:hover {
-      color: #00d4ff;
-    }
-    .hamburger {
-      display: none;
-      flex-direction: column;
-      gap: 5px;
-      cursor: pointer;
-      background: none;
-      border: none;
-      padding: 4px;
-    }
-    .hamburger span {
-      display: block;
-      width: 26px;
-      height: 2px;
-      background: white;
-      border-radius: 2px;
-      transition: 0.3s;
-    }
+    .nav-links a:hover { color: #00d4ff; }
+    .hamburger { display: none; flex-direction: column; gap: 5px; background: none; border: none; padding: 4px; }
+    .hamburger span { display: block; width: 26px; height: 2px; background: white; border-radius: 2px; transition: 0.3s; }
 
     /* ── SECTIONS ── */
-    section {
-      position: relative;
-      z-index: 1;
-      padding: 6rem 2rem;
-    }
+    section { position: relative; z-index: 1; padding: 6rem 2rem; width: 100%; max-width: 100vw; }
 
     /* ── HERO ── */
-    #home {
-      min-height: 100vh;
-      padding-top: 100px;
-      padding-bottom: 80px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      position: relative;
-    }
-    .drag-hint {
-      position: absolute;
-      bottom: 2rem;
-      left: 50%;
-      transform: translateX(-50%);
-      font-family: 'Orbitron', sans-serif;
-      color: #00d4ff;
-      font-size: 0.9rem;
-      letter-spacing: 2px;
-      animation: pulseHint 2s infinite;
-      pointer-events: none;
-      text-shadow: 0 0 10px rgba(0,212,255,0.5);
-    }
-    
-    @keyframes pulseHint {
-      0%, 100% { opacity: 0.4; }
-      50% { opacity: 1; text-shadow: 0 0 15px #00d4ff; }
-    }
+    #home { min-height: 100vh; padding-top: 100px; padding-bottom: 80px; display: flex; align-items: center; justify-content: center; flex-direction: column; position: relative; }
+    .drag-hint { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); font-family: 'Orbitron', sans-serif; color: #00d4ff; font-size: 0.9rem; letter-spacing: 2px; animation: pulseHint 2s infinite; pointer-events: none; text-shadow: 0 0 10px rgba(0,212,255,0.5); width: 100%; text-align: center;}
+    @keyframes pulseHint { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; text-shadow: 0 0 15px #00d4ff; } }
+    @keyframes heroFadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
 
-    @keyframes heroFadeIn {
-      from { opacity: 0; transform: translateY(30px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .hi-text {
-      font-family: 'Courier New', monospace;
-      font-size: 1.2rem;
-      font-weight: bold;
-      letter-spacing: 4px;
-      color: #00d4ff; 
-      text-transform: uppercase;
-      margin-bottom: 1rem;
-      text-shadow: 0px 2px 6px rgba(0,0,0,0.9), 0 0 12px rgba(0,212,255,0.5); 
-      animation: heroFadeIn 1.2s ease 0.2s both; 
-    }
-    
-    .hero-heading {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(2.5rem, 6vw, 5.5rem);
-      font-weight: 900;
-      color: white;
-      text-align: center;
-      line-height: 1.2;
-      text-shadow: 0 0 40px rgba(0,212,255,0.4), 0 0 80px rgba(0,212,255,0.2);
-      margin: 0;
-      animation: heroFadeIn 1.5s ease 0.4s both;
-    }
-
-    .about-card {
-      background: rgba(10, 15, 35, 0.5); 
-      backdrop-filter: blur(15px);
-      -webkit-backdrop-filter: blur(15px);
-      border: 1px solid rgba(255,255,255,0.15);
-      border-left: 4px solid #00d4ff;
-      border-radius: 8px;
-      padding: 2rem 2.5rem;
-      max-width: 700px;
-      width: 90%;
-      margin-top: 4rem;
-      animation: heroFadeIn 1.5s ease 0.6s both;
-    }
-    
-    .about-card h2 {
-      font-size: 1.3rem;
-      font-weight: 700;
-      margin: 0 0 1rem;
-      color: white;
-    }
-    .about-card p {
-      color: rgba(255,255,255,0.9);
-      line-height: 1.8;
-      margin: 0.5rem 0;
-      font-size: 0.97rem;
-    }
+    .hi-text { font-family: 'Courier New', monospace; font-size: clamp(0.9rem, 3vw, 1.2rem); font-weight: bold; letter-spacing: 3px; color: #00d4ff; text-transform: uppercase; margin-bottom: 1rem; text-shadow: 0px 2px 6px rgba(0,0,0,0.9), 0 0 12px rgba(0,212,255,0.5); animation: heroFadeIn 1.2s ease 0.2s both; text-align: center;}
+    .hero-heading { font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 6vw, 5.5rem); font-weight: 900; color: white; text-align: center; line-height: 1.2; text-shadow: 0 0 40px rgba(0,212,255,0.4), 0 0 80px rgba(0,212,255,0.2); margin: 0; animation: heroFadeIn 1.5s ease 0.4s both; }
+    .about-card { background: rgba(10, 15, 35, 0.5); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.15); border-left: 4px solid #00d4ff; border-radius: 8px; padding: 2rem 2.5rem; max-width: 700px; width: 90%; margin-top: 4rem; animation: heroFadeIn 1.5s ease 0.6s both; }
+    .about-card h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 1rem; color: white; }
+    .about-card p { color: rgba(255,255,255,0.9); line-height: 1.8; margin: 0.5rem 0; font-size: 0.97rem; }
 
     /* ── SECTION TITLES ── */
-    .section-title {
-      text-align: center;
-      margin-bottom: 3rem;
-    }
-    .section-title-projects {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(4rem, 10vw, 9rem);
-      font-weight: 900;
-      color: transparent;
-      -webkit-text-stroke: 3px #f5a623;
-      text-align: center;
-      letter-spacing: 8px;
-      background: linear-gradient(180deg, #f5a623 0%, #e8890a 50%, #b85e00 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .section-title-journey {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(2rem, 6vw, 4.5rem);
-      font-weight: 700;
-      color: transparent;
-      -webkit-text-stroke: 2px #00d4ff;
-      text-align: center;
-      letter-spacing: 6px;
-      text-transform: uppercase;
-    }
-    .section-title-skills {
-      font-family: 'Dancing Script', cursive;
-      font-size: clamp(3rem, 8vw, 7rem);
-      font-weight: 700;
-      color: transparent;
-      -webkit-text-stroke: 2px #4ecdc4;
-      background: linear-gradient(135deg, #4ecdc4, #44a08d);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-align: center;
-      font-style: italic;
-    }
-    .section-title-contact {
-      font-family: 'Orbitron', sans-serif;
-      font-size: clamp(2.5rem, 7vw, 6rem);
-      font-weight: 900;
-      color: transparent;
-      -webkit-text-stroke: 2px #e85d75;
-      text-align: center;
-      letter-spacing: 8px;
-      text-transform: uppercase;
-    }
+    .section-title { text-align: center; margin-bottom: 3rem; }
+    .section-title-projects { font-family: 'Orbitron', sans-serif; font-size: clamp(3rem, 10vw, 9rem); font-weight: 900; color: transparent; -webkit-text-stroke: 3px #f5a623; text-align: center; letter-spacing: 8px; background: linear-gradient(180deg, #f5a623 0%, #e8890a 50%, #b85e00 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .section-title-journey { font-family: 'Orbitron', sans-serif; font-size: clamp(1.8rem, 6vw, 4.5rem); font-weight: 700; color: transparent; -webkit-text-stroke: 2px #00d4ff; text-align: center; letter-spacing: 6px; text-transform: uppercase; }
+    .section-title-skills { font-family: 'Dancing Script', cursive; font-size: clamp(2.5rem, 8vw, 7rem); font-weight: 700; color: transparent; -webkit-text-stroke: 2px #4ecdc4; background: linear-gradient(135deg, #4ecdc4, #44a08d); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-align: center; font-style: italic; }
+    .section-title-contact { font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 7vw, 6rem); font-weight: 900; color: transparent; -webkit-text-stroke: 2px #e85d75; text-align: center; letter-spacing: 8px; text-transform: uppercase; }
 
-    /* ── PROJECTS SLIDER ── */
-    .projects-slider-container {
-      position: relative;
-      width: 100%;
-      max-width: 1300px;
-      margin: 0 auto;
-    }
-    
-    .projects-track {
-      display: flex;
-      gap: 2rem;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-behavior: smooth;
-      padding: 3rem 1rem; /* Padding allows space for the scale-up shadow effect */
-      -ms-overflow-style: none; /* IE and Edge */
-      scrollbar-width: none; /* Firefox */
-    }
-    
-    .projects-track::-webkit-scrollbar {
-      display: none; /* Chrome, Safari and Opera */
-    }
 
-    .project-card {
-      scroll-snap-align: center;
-      flex: 0 0 calc(33.333% - 1.33rem); /* Show 3 cards on desktop */
-      position: relative;
-      height: 520px;
-      border-radius: 12px;
-      overflow: hidden;
-      cursor: pointer;
-      opacity: 0.5;
-      transform: scale(0.9);
-      transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.5s ease, box-shadow 0.5s ease;
+    /* ── ORBIT LINE (SATELLITE PROJECT SLIDER) ── */
+    .orbit-wrap { max-width: 1100px; margin: 0 auto 3.5rem; position: relative; width: 100%; }
+    .orbit-board {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      background: rgba(3, 8, 24, 0.85); border: 1px solid rgba(0,212,255,0.3); border-radius: 10px;
+      padding: 0.9rem 1.3rem; margin-bottom: 2rem; box-shadow: 0 4px 20px rgba(0,212,255,0.1);
     }
+    .orbit-board-left { display: flex; align-items: baseline; gap: 0.7rem; overflow: hidden; min-width: 0; }
+    .orbit-board-label { color: rgba(255,255,255,0.4); font-size: 0.68rem; letter-spacing: 2px; flex-shrink: 0; font-family: 'Courier New', monospace; }
+    .orbit-board-text {
+      color: #ffb400; font-size: 0.95rem; letter-spacing: 1px; font-weight: bold; font-family: 'Courier New', monospace;
+      text-shadow: 0 0 8px rgba(255,180,0,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .orbit-board-text.flicker { animation: orbitFlicker 0.4s steps(2); }
+    @keyframes orbitFlicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
     
-    /* Animated Active State when swiping/sliding */
-    .project-card.active {
-      opacity: 1;
-      transform: scale(1.05); /* Pops out */
-      box-shadow: 0 15px 35px rgba(0, 212, 255, 0.15);
-      z-index: 2;
+    .orbit-mute-btn {
+      background: none; border: 1px solid rgba(255,255,255,0.25); color: rgba(255,255,255,0.7);
+      width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all 0.25s;
     }
+    .orbit-mute-btn:hover { border-color: #00d4ff; color: #00d4ff; }
+    .orbit-mute-btn svg { width: 16px; height: 16px; fill: currentColor; }
 
-    .project-card .card-bg {
-      position: absolute;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      transition: transform 0.6s ease;
-      filter: brightness(0.4);
+    /* The main orbit stage */
+    .orbit-stage {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; position: relative; width: 100%;
     }
+    .orbit-nav-btn {
+      background: rgba(10,20,45,0.6); border: 1px solid rgba(0,212,255,0.4); color: #00d4ff;
+      width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      transition: all 0.3s; z-index: 10; flex-shrink: 0; backdrop-filter: blur(5px);
+    }
+    .orbit-nav-btn:hover { background: #00d4ff; color: #000; transform: scale(1.1); box-shadow: 0 0 15px rgba(0,212,255,0.4); }
+    .orbit-nav-btn svg { width: 24px; height: 24px; fill: currentColor; }
     
-    .project-card.active:hover .card-bg {
-      transform: scale(1.08);
-      filter: brightness(0.6);
+    /* The curved track area */
+    .orbit-track-container {
+      flex: 1; position: relative; height: 260px; border-radius: 10px; width: 100%;
+      background: radial-gradient(ellipse at bottom, rgba(10,15,35,0.4) 0%, transparent 70%);
     }
+    .orbit-path-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     
-    .project-card .card-content {
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      padding: 2rem;
-      background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 60%, rgba(0,0,0,0.8) 100%);
-      height: 100%;
-      display: flex;
-      flex-direction: column;
+    /* Interactive nodes - positions updated for better spacing across all screens */
+    .orbit-node {
+      position: absolute; width: 24px; height: 24px; background: #030818; border: 2px solid #00d4ff; border-radius: 50%;
+      transform: translate(-50%, -50%); z-index: 5; transition: all 0.3s; box-shadow: 0 0 15px rgba(0,212,255,0.6);
+      display: flex; align-items: center; justify-content: center; padding: 0;
     }
+    .orbit-node::before {
+      content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 1px solid #00d4ff;
+      animation: radarPing 2s infinite; opacity: 0; pointer-events: none;
+    }
+    @keyframes radarPing { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(2.5); opacity: 0; } }
+    .orbit-node::after { content: ''; width: 8px; height: 8px; background: #00d4ff; border-radius: 50%; transition: all 0.3s; box-shadow: 0 0 10px #00d4ff; }
+    .orbit-node:hover, .orbit-node.active { border-color: #ffb400; box-shadow: 0 0 25px #ffb400; transform: translate(-50%, -50%) scale(1.4); }
+    .orbit-node:hover::before, .orbit-node.active::before { border-color: #ffb400; }
+    .orbit-node:hover::after, .orbit-node.active::after { background: #ffb400; box-shadow: 0 0 15px #ffb400; }
     
-    .project-card h3 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: white;
-      margin: 0 0 0.5rem;
-      font-family: 'Orbitron', sans-serif;
-      letter-spacing: 1px;
+    /* Alternating Labels to avoid overlap */
+    .orbit-node-label {
+      position: absolute; font-family: 'Orbitron', sans-serif; font-size: 0.75rem; color: rgba(255,255,255,0.7);
+      white-space: nowrap; pointer-events: none; transition: color 0.3s, text-shadow 0.3s; text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      left: 50%; transform: translateX(-50%);
     }
-    .project-card .period {
-      font-size: 0.8rem;
-      color: rgba(255,255,255,0.5);
-      margin-bottom: 1rem;
-    }
-    .project-card p {
-      color: rgba(255,255,255,0.9);
-      font-size: 0.9rem;
-      line-height: 1.7;
-      flex: 1;
-    }
-    .project-card .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: auto;
-      padding-top: 1rem;
-    }
-    .project-card .tag {
-      font-size: 0.72rem;
-      padding: 3px 10px;
-      border-radius: 20px;
-      border: 1px solid #00d4ff;
-      color: #00d4ff;
-      background: rgba(0,212,255,0.1);
-    }
-    .project-card .github-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 0.8rem;
-      padding: 6px 16px;
-      border: 1px solid rgba(255,255,255,0.3);
-      border-radius: 6px;
-      color: white;
-      text-decoration: none;
-      font-size: 0.8rem;
-      transition: all 0.3s;
-      width: fit-content;
-    }
-    .project-card .github-link:hover {
-      background: #00d4ff;
-      border-color: #00d4ff;
-      color: #000;
-    }
-    .project-card .github-link svg {
-      width: 16px;
-      height: 16px;
-      fill: currentColor;
-    }
+    .orbit-node[data-index="0"] .orbit-node-label,
+    .orbit-node[data-index="2"] .orbit-node-label { bottom: 32px; }
+    .orbit-node[data-index="1"] .orbit-node-label,
+    .orbit-node[data-index="3"] .orbit-node-label { top: 32px; }
+    .orbit-node:hover .orbit-node-label, .orbit-node.active .orbit-node-label { color: #ffb400; text-shadow: 0 0 15px rgba(255,180,0,0.8); font-weight: bold; }
 
-    /* Slider Controls */
-    .slider-controls {
-      display: flex;
-      justify-content: center;
-      gap: 1.5rem;
-      margin-top: 1rem;
+    /* The moving satellite */
+    .orbit-satellite {
+      position: absolute; width: 90px; height: 90px; transform: translate(-50%, -50%); z-index: 6;
+      pointer-events: none; transition: left 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), top 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .slider-btn {
-      background: rgba(10, 20, 45, 0.6);
-      border: 1px solid rgba(0, 212, 255, 0.4);
-      color: #00d4ff;
-      width: 50px; height: 50px;
-      border-radius: 50%;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: all 0.3s;
-      backdrop-filter: blur(5px);
+    .satellite-svg { width: 100%; height: 100%; animation: satIdle 4s ease-in-out infinite; }
+    @keyframes satIdle { 
+      0%, 100% { transform: translateY(-4px) rotate(-5deg); filter: drop-shadow(0 0 15px rgba(0,212,255,0.8)); } 
+      50% { transform: translateY(4px) rotate(5deg); filter: drop-shadow(0 0 25px rgba(0,212,255,1)); } 
     }
-    .slider-btn:hover {
-      background: #00d4ff;
-      color: #000;
-      transform: scale(1.1);
-      box-shadow: 0 0 15px rgba(0,212,255,0.4);
+    .core-pulse { animation: corePulseAnim 2s infinite alternate; }
+    @keyframes corePulseAnim { 0% { fill: #00d4ff; filter: drop-shadow(0 0 5px #00d4ff); } 100% { fill: #ffffff; filter: drop-shadow(0 0 20px #ffffff); } }
+    .antenna-spin { transform-origin: 50px 20px; animation: spinAntenna 4s linear infinite; }
+    @keyframes spinAntenna { 100% { transform: rotate(360deg); } }
+    
+    /* Thruster trail when moving */
+    .sat-thruster {
+      position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); width: 22px; height: 40px;
+      background: radial-gradient(ellipse at top, #00d4ff, #ffffff 10%, transparent 70%); opacity: 0; transition: opacity 0.2s;
     }
+    .orbit-satellite.moving .sat-thruster { opacity: 1; animation: thrustFlicker 0.05s infinite alternate; }
+    @keyframes thrustFlicker { from { transform: translateX(-50%) scaleY(0.9); filter: brightness(1.2); } to { transform: translateX(-50%) scaleY(1.4); filter: brightness(2); } }
+
+    .orbit-hint { text-align: center; font-size: 0.78rem; color: rgba(255,255,255,0.4); margin-top: 1.5rem; font-family: 'Courier New', monospace; }
+
+    /* ── POPUP (HOLOGRAPHIC SCI-FI REDESIGN) ── */
+    .orbit-popup-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 18, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; padding: 1.5rem; z-index: 3000; opacity: 0; visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    .orbit-popup-overlay.active { opacity: 1; visibility: visible; }
+    .orbit-popup {
+      position: relative; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto;
+      background: linear-gradient(135deg, rgba(4,9,20,0.95), rgba(3,8,24,0.98)); 
+      border: 1px solid rgba(0, 212, 255, 0.6);
+      box-shadow: 0 0 50px rgba(0,212,255,0.25), inset 0 0 30px rgba(0,212,255,0.15);
+      clip-path: polygon(0 25px, 25px 0, 100% 0, 100% calc(100% - 25px), calc(100% - 25px) 100%, 0 100%);
+      padding: 3rem; transform: translateY(40px) scale(0.9); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 1.2, 0.4, 1), opacity 0.4s ease;
+    }
+    .orbit-popup::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.04) 2px, rgba(0,212,255,0.04) 4px);
+    }
+    .orbit-popup > * { position: relative; z-index: 1; }
+    .orbit-popup-overlay.active .orbit-popup { transform: translateY(0) scale(1); opacity: 1; }
+    
+    .orbit-popup-close {
+      position: absolute; top: 1.5rem; right: 1.5rem; width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid rgba(0,212,255,0.4); background: rgba(0,212,255,0.1); color: #00d4ff; font-size: 1.2rem;
+      line-height: 1; display: flex; align-items: center; justify-content: center; transition: all 0.3s; z-index: 10; cursor: pointer;
+    }
+    .orbit-popup-close:hover { background: #00d4ff; color: #000; box-shadow: 0 0 15px #00d4ff; transform: rotate(90deg); }
+    
+    .orbit-popup-eyebrow { display: flex; align-items: center; gap: 10px; font-family: 'Courier New', monospace; font-size: 0.8rem; letter-spacing: 3px; color: #ffb400; margin-bottom: 1rem; }
+    .orbit-popup-blip { width: 10px; height: 10px; border-radius: 50%; background: #ffb400; box-shadow: 0 0 12px #ffb400; animation: orbitBlip 1s infinite alternate; flex-shrink: 0; }
+    @keyframes orbitBlip { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0.3; transform: scale(0.8); } }
+    
+    .orbit-popup h3 { font-family: 'Orbitron', sans-serif; font-size: clamp(1.4rem, 5vw, 2rem); color: #fff; margin: 0 0 0.5rem; letter-spacing: 1px; text-shadow: 0 0 15px rgba(0,212,255,0.5); }
+    .orbit-popup-period { font-size: 0.9rem; color: #00d4ff; margin-bottom: 1.5rem; font-family: 'Courier New', monospace; border-bottom: 1px solid rgba(0,212,255,0.2); padding-bottom: 0.5rem; display: inline-block; }
+    .orbit-popup-desc { color: rgba(255,255,255,0.9); line-height: 1.8; font-size: 0.95rem; margin-bottom: 2rem; }
+    
+    .orbit-popup-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 2rem; }
+    .orbit-popup-tags .tag { font-size: 0.75rem; padding: 5px 12px; border-radius: 4px; border: 1px solid rgba(255,180,0,0.5); color: #ffb400; background: rgba(255,180,0,0.1); font-family: 'Courier New', monospace; font-weight: bold; }
+    
+    .orbit-popup-links { display: flex; gap: 15px; flex-wrap: wrap; }
+    .orbit-popup-links a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 24px; background: rgba(0,212,255,0.1); border: 1px solid #00d4ff; border-radius: 4px; color: #00d4ff; text-decoration: none; font-size: 0.9rem; font-weight: bold; transition: all 0.3s; text-transform: uppercase; letter-spacing: 1px; font-family: 'Orbitron', sans-serif;}
+    .orbit-popup-links a:hover { background: #00d4ff; color: #000; box-shadow: 0 0 20px rgba(0,212,255,0.6); transform: translateY(-2px); }
+    .orbit-popup-links svg { width: 18px; height: 18px; fill: currentColor; }
 
     /* ── JOURNEY CARDS ── */
     .journey-card {
-      background: rgba(10, 20, 45, 0.6);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 212, 255, 0.2);
-      border-left: 4px solid #00d4ff;
-      border-radius: 6px;
-      padding: 2rem 2.5rem;
-      margin-bottom: 1.5rem;
-      max-width: 920px;
-      margin-left: auto;
-      margin-right: auto;
-      transition: border-left-color 0.3s, transform 0.3s, background 0.3s;
+      background: rgba(10, 20, 45, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(0, 212, 255, 0.2);
+      border-left: 4px solid #00d4ff; border-radius: 6px; padding: 2rem 2.5rem; margin-bottom: 1.5rem;
+      max-width: 920px; margin-left: auto; margin-right: auto; transition: border-left-color 0.3s, transform 0.3s, background 0.3s;
     }
-    .journey-card:hover {
-      border-left-color: #f5a623;
-      transform: translateX(5px);
-      background: rgba(10, 20, 45, 0.8);
-    }
-    .journey-card h3 {
-      font-size: 1.2rem;
-      font-weight: 700;
-      color: white;
-      margin: 0 0 0.4rem;
-    }
-    .journey-card .date {
-      color: #00d4ff;
-      font-size: 0.85rem;
-      margin-bottom: 1rem;
-    }
-    .journey-card p {
-      color: rgba(255,255,255,0.85);
-      line-height: 1.8;
-      font-size: 0.93rem;
-    }
-    .journey-card strong {
-      color: white;
-    }
+    .journey-card:hover { border-left-color: #f5a623; transform: translateX(5px); background: rgba(10, 20, 45, 0.8); }
+    .journey-card h3 { font-size: 1.2rem; font-weight: 700; color: white; margin: 0 0 0.4rem; }
+    .journey-card .date { color: #00d4ff; font-size: 0.85rem; margin-bottom: 1rem; }
+    .journey-card p { color: rgba(255,255,255,0.85); line-height: 1.8; font-size: 0.93rem; }
+    .journey-card strong { color: white; }
 
     /* ── SKILLS ── */
-    .skills-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 1.5rem;
-      max-width: 950px;
-      margin: 0 auto;
-    }
-    .skill-card {
-      background: rgba(10, 20, 45, 0.6);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 212, 255, 0.2);
-      border-radius: 10px;
-      padding: 2rem;
-    }
-    .skill-card h3 {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: white;
-      text-align: center;
-      margin: 0 0 1.5rem;
-      letter-spacing: 1px;
-      font-family: 'Orbitron', sans-serif;
-    }
-    .skill-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-    }
-    .skill-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      border: 1px solid rgba(0,212,255,0.4);
-      border-radius: 20px;
-      font-size: 0.8rem;
-      color: rgba(255,255,255,0.9);
-      background: rgba(0,212,255,0.07);
-      transition: background 0.2s, border-color 0.2s;
-      cursor: default;
-    }
-    .skill-pill:hover {
-      background: rgba(0,212,255,0.2);
-      border-color: #00d4ff;
-    }
-    .skill-pill .dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: #00d4ff;
-      flex-shrink: 0;
-    }
+    .skills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; max-width: 950px; margin: 0 auto; width: 100%; }
+    .skill-card { background: rgba(10, 20, 45, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 10px; padding: 2rem; }
+    .skill-card h3 { font-size: 1.1rem; font-weight: 700; color: white; text-align: center; margin: 0 0 1.5rem; letter-spacing: 1px; font-family: 'Orbitron', sans-serif; }
+    .skill-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .skill-pill { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid rgba(0,212,255,0.4); border-radius: 20px; font-size: 0.8rem; color: rgba(255,255,255,0.9); background: rgba(0,212,255,0.07); transition: background 0.2s, border-color 0.2s; cursor: default; }
+    .skill-pill:hover { background: rgba(0,212,255,0.2); border-color: #00d4ff; }
+    .skill-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #00d4ff; flex-shrink: 0; }
 
     /* ── CONTACT ── */
-    .contact-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3rem;
-      max-width: 950px;
-      margin: 0 auto;
-      background: rgba(10, 20, 45, 0.6);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 212, 255, 0.2);
-      border-radius: 12px;
-      padding: 3rem;
-    }
-    .contact-left h3 {
-      font-size: 1.5rem;
-      margin-bottom: 0.5rem;
-      color: white;
-      font-family: 'Orbitron', sans-serif;
-    }
-    .contact-left .sub {
-      color: rgba(255,255,255,0.8);
-      margin-bottom: 1.5rem;
-    }
-    .social-row {
-      display: flex;
-      gap: 12px;
-    }
-    .social-row a {
-      width: 48px; height: 48px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      text-decoration: none;
-      transition: all 0.3s;
-    }
-    .social-row a:hover {
-      background: #00d4ff;
-      border-color: #00d4ff;
-      color: #000;
-      transform: translateY(-3px);
-    }
-    .social-row a svg {
-      width: 22px;
-      height: 22px;
-      fill: currentColor;
-    }
-    .contact-left .email-note {
-      margin-top: 1.5rem;
-      color: rgba(255,255,255,0.7);
-    }
-    .contact-left .email-btn {
-      margin-top: 0.8rem;
-      padding: 0.8rem 1.5rem;
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.3);
-      color: white;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: background 0.3s, border-color 0.3s;
-      width: 100%;
-      max-width: 300px;
-      font-family: inherit;
-    }
-    .contact-left .email-btn:hover {
-      background: rgba(0,212,255,0.1);
-      border-color: #00d4ff;
-    }
-
-    .contact-form input,
-    .contact-form textarea {
-      width: 100%;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 6px;
-      padding: 0.9rem 1rem;
-      color: white;
-      font-size: 0.95rem;
-      margin-bottom: 1rem;
-      outline: none;
-      transition: border-color 0.3s, background 0.3s;
-      box-sizing: border-box;
-      font-family: inherit;
-    }
-    .contact-form input:focus,
-    .contact-form textarea:focus {
-      border-color: #00d4ff;
-      background: rgba(0,212,255,0.05);
-    }
-    .contact-form textarea {
-      height: 120px;
-      resize: vertical;
-    }
-    .contact-form label {
-      color: rgba(255,255,255,0.8);
-      font-size: 0.9rem;
-      display: block;
-      margin-bottom: 0.4rem;
-    }
-    .submit-btn {
-      background: transparent;
-      border: 2px solid #00d4ff;
-      color: #00d4ff;
-      padding: 0.9rem 2.5rem;
-      border-radius: 6px;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: background 0.3s, color 0.3s, transform 0.2s;
-      font-family: 'Orbitron', sans-serif;
-      letter-spacing: 2px;
-    }
-    .submit-btn:hover {
-      background: #00d4ff;
-      color: #000;
-      transform: translateY(-2px);
-    }
-    .submit-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
+    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; max-width: 950px; margin: 0 auto; background: rgba(10, 20, 45, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 12px; padding: 3rem; width: 100%; }
+    .contact-left h3 { font-size: 1.5rem; margin-bottom: 0.5rem; color: white; font-family: 'Orbitron', sans-serif; }
+    .contact-left .sub { color: rgba(255,255,255,0.8); margin-bottom: 1.5rem; }
+    .social-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .social-row a { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: white; text-decoration: none; transition: all 0.3s; }
+    .social-row a:hover { background: #00d4ff; border-color: #00d4ff; color: #000; transform: translateY(-3px); }
+    .social-row a svg { width: 22px; height: 22px; fill: currentColor; }
+    .contact-left .email-note { margin-top: 1.5rem; color: rgba(255,255,255,0.7); }
+    .contact-left .email-btn { margin-top: 0.8rem; padding: 0.8rem 1.5rem; background: transparent; border: 1px solid rgba(255,255,255,0.3); color: white; border-radius: 6px; cursor: pointer; font-size: 0.9rem; transition: background 0.3s, border-color 0.3s; width: 100%; max-width: 300px; font-family: inherit; }
+    .contact-left .email-btn:hover { background: rgba(0,212,255,0.1); border-color: #00d4ff; }
+    .contact-form input, .contact-form textarea { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.9rem 1rem; color: white; font-size: 0.95rem; margin-bottom: 1rem; outline: none; transition: border-color 0.3s, background 0.3s; box-sizing: border-box; font-family: inherit; }
+    .contact-form input:focus, .contact-form textarea:focus { border-color: #00d4ff; background: rgba(0,212,255,0.05); }
+    .contact-form textarea { height: 120px; resize: vertical; }
+    .contact-form label { color: rgba(255,255,255,0.8); font-size: 0.9rem; display: block; margin-bottom: 0.4rem; }
+    .submit-btn { background: transparent; border: 2px solid #00d4ff; color: #00d4ff; padding: 0.9rem 2.5rem; border-radius: 6px; font-size: 1rem; cursor: pointer; transition: background 0.3s, color 0.3s, transform 0.2s; font-family: 'Orbitron', sans-serif; letter-spacing: 2px; width: 100%; }
+    .submit-btn:hover { background: #00d4ff; color: #000; transform: translateY(-2px); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     /* ── SCROLL ANIMATIONS ── */
-    .animate-on-scroll {
-      opacity: 0;
-      transform: translateY(40px);
-      transition: opacity 0.7s ease, transform 0.7s ease;
-    }
-    .animate-on-scroll.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .animate-on-scroll { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .animate-on-scroll.visible { opacity: 1; transform: translateY(0); }
     .animate-on-scroll:nth-child(2) { transition-delay: 0.15s; }
     .animate-on-scroll:nth-child(3) { transition-delay: 0.3s; }
     .animate-on-scroll:nth-child(4) { transition-delay: 0.45s; }
 
-    /* ── RESPONSIVE ── */
-    @media (max-width: 1024px) {
-      .project-card { flex: 0 0 calc(50% - 1rem); }
+    /* ── RESPONSIVE TIER 1 (Tablets & Smaller Desktops) ── */
+    @media (max-width: 900px) {
+      section { padding: 4rem 1.5rem; }
+      .contact-grid, .skills-grid { gap: 2rem; }
     }
+
+    /* ── RESPONSIVE TIER 2 (Mobiles & Small Tablets) ── */
     @media (max-width: 768px) {
       nav { padding: 0 1rem; }
-      .nav-links {
-        display: none;
-        position: absolute;
-        top: 65px;
-        left: 0;
-        width: 100%;
-        background: rgba(0,0,0,0.95);
-        backdrop-filter: blur(12px);
-        flex-direction: column;
-        padding: 1.5rem 2rem;
-        gap: 1.2rem;
-        border-bottom: 1px solid rgba(255,255,255,0.05);
-      }
+      .nav-links { display: none; position: absolute; top: 65px; left: 0; width: 100%; background: rgba(0,0,0,0.95); backdrop-filter: blur(12px); flex-direction: column; padding: 1.5rem 2rem; gap: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
       .nav-links.open { display: flex; }
       .hamburger { display: flex; }
-
-      .project-card { 
-        flex: 0 0 90%; /* Leaves a small gap to hint at swiping */
-        height: 480px; 
-      }
       .skills-grid { grid-template-columns: 1fr; }
       .contact-grid { grid-template-columns: 1fr; padding: 2rem; }
-      .hero-heading { font-size: 2.2rem; }
-      .section-title-projects { font-size: 3rem; }
       .social-icons { display: none; }
       section { padding: 4rem 1rem; }
+      
+      .orbit-board-text { font-size: 0.75rem; }
+      .orbit-stage { flex-direction: column; height: auto; padding: 1rem 0; gap: 1.5rem; }
+      .orbit-nav-btn { display: none; } /* On mobile, let them just tap the nodes */
+      
+      /* Orbit sizing tweaks for mobile */
+      .orbit-track-container { height: 180px; }
+      .orbit-satellite { width: 60px; height: 60px; }
+      .sat-thruster { bottom: -8px; width: 14px; height: 26px; }
+      .orbit-node-label { font-size: 0.65rem; }
+      
+      /* Reconfigure Popup for mobile */
+      .orbit-popup { padding: 1.5rem; clip-path: polygon(0 15px, 15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%); }
+      .orbit-popup-close { top: 1rem; right: 1rem; width: 30px; height: 30px; font-size: 1rem; }
+      .about-card, .journey-card { padding: 1.5rem; }
     }
 
-    footer {
-      text-align: center;
-      padding: 2rem;
-      border-top: 1px solid rgba(255,255,255,0.05);
-      color: rgba(255,255,255,0.5);
-      font-size: 0.85rem;
-      position: relative;
-      z-index: 1;
+    /* ── RESPONSIVE TIER 3 (Ultra-Small Screens e.g., iPhone SE, Galaxy Fold) ── */
+    @media (max-width: 480px) {
+      .contact-grid { padding: 1.5rem 1rem; gap: 2rem; }
+      .contact-left .email-btn { max-width: 100%; }
+      
+      .orbit-popup { padding: 1.2rem 1rem; }
+      .orbit-popup-links { flex-direction: column; width: 100%; }
+      .orbit-popup-links a { width: 100%; text-align: center; }
+      .orbit-node-label { font-size: 0.55rem; padding-top: 2px; }
+      
+      .orbit-board { padding: 0.7rem 0.8rem; flex-direction: column; text-align: center; gap: 0.5rem; }
+      .orbit-board-left { flex-direction: column; align-items: center; gap: 0.3rem; }
+      .orbit-mute-btn { width: 28px; height: 28px; margin-top: 4px; }
     }
+
+    footer { text-align: center; padding: 2rem; border-top: 1px solid rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); font-size: 0.85rem; position: relative; z-index: 1; }
     footer span { color: #00d4ff; }
   </style>
 </head>
 <body>
 
+  <!-- CUSTOM CURSOR -->
+  <div id="customCursor">
+    <div class="cursor-icon">
+      <!-- Sleek sci-fi cursor pointing right by default -->
+      <svg viewBox="0 0 24 24" width="24" height="24">
+        <path class="ship" d="M22 12 L2 2 L6 12 L2 22 Z" fill="#00d4ff" />
+        <path d="M6 12 L0 9 L2 12 L0 15 Z" fill="#ffb400" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- INTRO SCREEN -->
+  <div id="introScreen" onclick="closeIntro()">
+    <div class="intro-stars"></div>
+    <div class="intro-rocket">
+      <svg viewBox="0 0 24 24" width="100%" height="100%">
+        <path d="M12 2 L14 8 L22 10 L14 12 L12 18 L10 12 L2 10 L10 8 Z" fill="#ffb400" opacity="0.6"/>
+        <path d="M22 12 L2 2 L6 12 L2 22 Z" fill="#00d4ff"/>
+      </svg>
+    </div>
+    <h1 class="intro-title">Decode with Jay</h1>
+    <div class="intro-skip">Tap anywhere to skip</div>
+  </div>
+
   <!-- BACKGROUND CANVAS -->
   <canvas id="bgCanvas"></canvas>
 
-  <!-- Fixed Social Icons -->
+  <!-- Fixed Social Icons (Hidden on mobile) -->
   <div class="social-icons">
     <a href="https://github.com/jayeshbhoge3-jy" target="_blank" rel="noopener" aria-label="GitHub">
       <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -796,118 +523,75 @@
       <div class="drag-hint">✨ Drag anywhere to rotate the 3D World! ✨</div>
     </section>
 
-    <!-- Projects - NOW WITH SLIDER -->
+    <!-- Projects (Satellite Orbit Slider) -->
     <section id="projects">
       <div class="section-title section-title-projects animate-on-scroll">PROJECTS</div>
-      
-      <div class="projects-slider-container">
-        <!-- The Track for Swiping -->
-        <div class="projects-track" id="projectsTrack">
+
+      <div class="orbit-wrap animate-on-scroll" id="orbitWrap" tabindex="0">
+        
+        <div class="orbit-board">
+          <div class="orbit-board-left">
+            <span class="orbit-board-label">NEXT&nbsp;STOP</span>
+            <span class="orbit-board-text" id="orbitBoardText">SELECT A NODE_</span>
+          </div>
+          <button class="orbit-mute-btn" id="orbitMuteBtn" aria-label="Toggle sound" title="Mute sounds">
+            <svg id="orbitMuteIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-.77-3.29-2-4.28v8.56c1.23-.99 2-2.51 2-4.28zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          </button>
+        </div>
+
+        <div class="orbit-stage">
+          <button class="orbit-nav-btn prev-btn" id="orbitPrev" aria-label="Previous Project">
+            <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+          </button>
           
-          <!-- PROJECT 1 -->
-          <div class="project-card animate-on-scroll">
-            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1555949963-aa79dcee57d5?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-            <div class="card-content">
-              <h3>Smart Surveillance</h3>
-              <div class="period">Dec 2024 – May 2025</div>
-              <p>AI-powered missing child identification system using CNN and Multiclass SVM. Flutter mobile app connected to Flask REST API with face recognition and real-time Appwrite storage.</p>
-              <div class="tags">
-                <span class="tag">Python</span>
-                <span class="tag">CNN</span>
-                <span class="tag">Flask</span>
-                <span class="tag">Flutter</span>
-                <span class="tag">Docker</span>
-              </div>
-              <a href="https://github.com/jayeshbhoge3-jy/smart-surveillance-missing-child" target="_blank" rel="noopener" class="github-link">
-                <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                View on GitHub
-              </a>
+          <div class="orbit-track-container" id="orbitTrack">
+            <!-- Gentle curved orbit path -->
+            <svg class="orbit-path-svg" viewBox="0 0 1000 300" preserveAspectRatio="none">
+              <path d="M 50,200 Q 500,-40 950,200" fill="none" stroke="rgba(0,212,255,0.2)" stroke-width="2" stroke-dasharray="12 12"/>
+            </svg>
+            
+            <!-- Orbit stops positioned precisely on the curve with adjusted layout for mobile safety -->
+            <button class="orbit-node" style="left: 10%; top: 56%;" data-index="0"><span class="orbit-node-label">ResumeIQ</span></button>
+            <button class="orbit-node" style="left: 36%; top: 24%;" data-index="1"><span class="orbit-node-label">DevBoard Pro</span></button>
+            <button class="orbit-node" style="left: 64%; top: 24%;" data-index="2"><span class="orbit-node-label">Smart Surveillance</span></button>
+            <button class="orbit-node" style="left: 90%; top: 56%;" data-index="3"><span class="orbit-node-label">AlgoVisualizer</span></button>
+
+            <!-- The supercharged glowing satellite -->
+            <div class="orbit-satellite" id="orbitSatellite">
+              <svg class="satellite-svg" viewBox="0 0 100 100">
+                <!-- Glowing Core -->
+                <circle cx="50" cy="50" r="15" fill="#00d4ff" class="core-pulse" />
+                <!-- Main Body -->
+                <polygon points="50,20 65,50 50,80 35,50" fill="#030818" stroke="#00d4ff" stroke-width="2"/>
+                <!-- Solar Panels -->
+                <rect x="5" y="40" width="25" height="20" rx="2" fill="url(#panel-grad)" stroke="#00d4ff" stroke-width="1.5"/>
+                <rect x="70" y="40" width="25" height="20" rx="2" fill="url(#panel-grad)" stroke="#00d4ff" stroke-width="1.5"/>
+                <!-- Struts -->
+                <line x1="30" y1="50" x2="35" y2="50" stroke="#00d4ff" stroke-width="2"/>
+                <line x1="65" y1="50" x2="70" y2="50" stroke="#00d4ff" stroke-width="2"/>
+                <!-- Antenna Ring & Dish -->
+                <ellipse cx="50" cy="20" rx="12" ry="4" fill="none" stroke="#ffb400" stroke-width="2" class="antenna-spin"/>
+                <line x1="50" y1="20" x2="50" y2="5" stroke="#ffb400" stroke-width="2.5"/>
+                <circle cx="50" cy="5" r="3.5" fill="#ffb400" filter="drop-shadow(0 0 8px #ffb400)"/>
+                
+                <defs>
+                  <linearGradient id="panel-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.9"/>
+                    <stop offset="50%" stop-color="#030818" stop-opacity="0.95"/>
+                    <stop offset="100%" stop-color="#00d4ff" stop-opacity="0.9"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="sat-thruster"></div>
             </div>
           </div>
 
-          <!-- PROJECT 2 -->
-          <div class="project-card animate-on-scroll">
-            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-            <div class="card-content">
-              <h3>AlgoVisualizer</h3>
-              <div class="period">May 2024 – Nov 2024</div>
-              <p>Interactive tool to visualize sorting and pathfinding algorithms in real time using C++ and SFML. Implements QuickSort, MergeSort, Dijkstra, and A* with dynamic animations.</p>
-              <div class="tags">
-                <span class="tag">C++</span>
-                <span class="tag">SFML</span>
-                <span class="tag">OOP</span>
-                <span class="tag">Algorithms</span>
-              </div>
-              <a href="https://github.com/jayeshbhoge3-jy/AlgoVisualizer" target="_blank" rel="noopener" class="github-link">
-                <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                View on GitHub
-              </a>
-            </div>
-          </div>
-
-          <!-- PROJECT 3 -->
-          <div class="project-card animate-on-scroll">
-            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1618477388954-7852f32655ec?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-            <div class="card-content">
-              <h3>DevBoard Pro</h3>
-              <div class="period">May 2026</div>
-              <p>Full-stack developer portfolio SaaS with GitHub OAuth, AI-powered bio generation using Groq LLaMA, live GitHub stats, Redis view tracking. Deployed on Vercel with CI/CD.</p>
-              <div class="tags">
-                <span class="tag">Next.js</span>
-                <span class="tag">PostgreSQL</span>
-                <span class="tag">Redis</span>
-                <span class="tag">Groq AI</span>
-              </div>
-              <div style="display:flex; gap: 8px; flex-wrap: wrap;">
-                <a href="https://devboard-pro-fv7x.vercel.app" target="_blank" rel="noopener" class="github-link">
-                  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
-                  Live Demo
-                </a>
-                <a href="https://github.com/jayeshbhoge3-jy/devboard-pro" target="_blank" rel="noopener" class="github-link">
-                  <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                  GitHub
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- PROJECT 4: NEW PROJECT PLACEHOLDER -->
-          <div class="project-card animate-on-scroll">
-            <div class="card-bg" style="background: linear-gradient(180deg, rgba(10,25,50,0.3) 0%, rgba(3,8,24,0.9) 100%), url('https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
-            <div class="card-content">
-              <h3>ResumeIQ</h3>
-              <div class="period">June 2026</div>
-              <p>AI resume analyzer with ATS scoring using TF-IDF cosine similarity. Integrates Groq LLaMA 70B to auto-rewrite weak bullets. Deployed on Vercel & Render.</p>
-              <div class="tags">
-                <span class="tag">Next.js 14</span>
-                <span class="tag">FastAPI</span>
-                <span class="tag">Groq AI</span>
-                <span class="tag">PostgreSQL</span>
-              </div>
-              <div style="display:flex; gap: 8px; flex-wrap: wrap;">
-                <a href="https://resume-iq-eight-self.vercel.app/" target="_blank" rel="noopener" class="github-link">
-                  <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
-                  Live Demo
-                </a>
-                <a href="https://github.com/jayeshbhoge3-jy/resumeiq" target="_blank" rel="noopener" class="github-link">
-                  <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-                  GitHub
-                </a>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Navigation Buttons -->
-        <div class="slider-controls">
-          <button class="slider-btn" id="prevBtn" aria-label="Previous Project">
-            <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
-          </button>
-          <button class="slider-btn" id="nextBtn" aria-label="Next Project">
-            <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+          <button class="orbit-nav-btn next-btn" id="orbitNext" aria-label="Next Project">
+            <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
           </button>
         </div>
+
+        <div class="orbit-hint">🚀 Tap a node or use left/right arrows to explore projects</div>
       </div>
 
     </section>
@@ -1046,7 +730,87 @@
     <p>© 2025 <span>Jayesh Bhoge</span> — Built with ☕, React &amp; DevOps</p>
   </footer>
 
+  <!-- PROJECT DETAILS POPUP -->
+  <div class="orbit-popup-overlay" id="orbitPopupOverlay">
+    <div class="orbit-popup" role="dialog" aria-modal="true" aria-labelledby="orbitPopupTitle">
+      <button class="orbit-popup-close" id="orbitPopupClose" aria-label="Close">&times;</button>
+      <div class="orbit-popup-eyebrow">
+        <span class="orbit-popup-blip"></span>
+        <span>PROJECT DATABASE</span>
+      </div>
+      <h3 id="orbitPopupTitle">Project Name</h3>
+      <div class="orbit-popup-period" id="orbitPopupPeriod">Period</div>
+      <p class="orbit-popup-desc" id="orbitPopupDesc">Description</p>
+      <div class="orbit-popup-tags" id="orbitPopupTags"></div>
+      <div class="orbit-popup-links" id="orbitPopupLinks"></div>
+    </div>
+  </div>
+
   <script>
+    // ── 0. INTRO SCREEN LOGIC ──
+    document.body.style.overflow = 'hidden'; // prevent scroll during intro
+    
+    function closeIntro() {
+      const intro = document.getElementById('introScreen');
+      if(intro.style.visibility !== 'hidden') {
+        intro.style.opacity = '0';
+        intro.style.visibility = 'hidden';
+        document.body.style.overflow = ''; 
+      }
+    }
+    // Auto-dismiss after 3.5s
+    setTimeout(closeIntro, 3500);
+
+    // ── 0.5 CUSTOM CURSOR LOGIC ──
+    (function initCustomCursor() {
+      const cursor = document.getElementById('customCursor');
+      
+      // Stop execution if mobile/touch devices detected so we don't calculate unneeded math
+      if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+          cursor.style.display = 'none';
+          return;
+      }
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let cursorX = mouseX;
+      let cursorY = mouseY;
+      let angle = 0;
+
+      document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+      });
+
+      function animateCursor() {
+        const dx = mouseX - cursorX;
+        const dy = mouseY - cursorY;
+        
+        cursorX += dx * 0.2; // Lerp easing
+        cursorY += dy * 0.2;
+        
+        // Calculate angle (only if moving enough to avoid jitter)
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+          angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        }
+        
+        // Apply transform. (Adding 45deg because the ship SVG defaults to 45deg pointing right-down)
+        cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) rotate(${angle}deg)`;
+        
+        requestAnimationFrame(animateCursor);
+      }
+      animateCursor();
+
+      // Hover states for interactive elements
+      const interactiveSelectors = 'a, button, input, textarea, .orbit-node, .nav-logo';
+      document.body.addEventListener('mouseover', (e) => {
+        if (e.target.closest(interactiveSelectors)) cursor.classList.add('hover');
+      });
+      document.body.addEventListener('mouseout', (e) => {
+        if (e.target.closest(interactiveSelectors)) cursor.classList.remove('hover');
+      });
+    })();
+
     // ── 1. PROCEDURAL 3D EARTH & GALAXY (THREE.JS) ──
     (function initEarthAndGalaxy() {
       const canvas = document.getElementById('bgCanvas');
@@ -1329,7 +1093,7 @@
       let mouseX = 0; let mouseY = 0; let scrollProgress = 0;
 
       document.addEventListener('pointerdown', (e) => {
-        isDragging = true; previousMousePosition = { x: e.clientX, y: e.clientY }; document.body.style.cursor = 'grabbing';
+        isDragging = true; previousMousePosition = { x: e.clientX, y: e.clientY }; 
       });
       document.addEventListener('pointermove', (e) => {
         mouseX = (e.clientX / window.innerWidth) * 2 - 1; mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -1339,7 +1103,7 @@
           previousMousePosition = { x: e.clientX, y: e.clientY };
         }
       });
-      document.addEventListener('pointerup', () => { isDragging = false; document.body.style.cursor = 'default'; });
+      document.addEventListener('pointerup', () => { isDragging = false; });
       
       window.addEventListener('scroll', () => {
         const maxScroll = document.body.scrollHeight - window.innerHeight;
@@ -1409,53 +1173,396 @@
     (function scrollAnimations() {
       const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-          }
+          if (entry.isIntersecting) entry.target.classList.add('visible');
         });
       }, { threshold: 0.1 });
 
       document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
     })();
 
-    // ── 3. PROJECTS SLIDER LOGIC ──
-    (function initProjectsSlider() {
-      const track = document.getElementById('projectsTrack');
-      const prevBtn = document.getElementById('prevBtn');
-      const nextBtn = document.getElementById('nextBtn');
-      const cards = document.querySelectorAll('.project-card');
 
-      // Observer to toggle active class for Scale Animation
-      const sliderObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('active');
-          } else {
-            entry.target.classList.remove('active');
-          }
-        });
-      }, {
-        root: track,
-        threshold: 0.5 // Triggers when 50% of the card is visible inside the slider track
-      });
+    // ── 3. ORBIT LINE (SATELLITE WIDGET) LOGIC ──
+    (function initOrbitSlider() {
+      const orbitWrap = document.getElementById('orbitWrap');
+      if (!orbitWrap) return;
 
-      cards.forEach(card => sliderObserver.observe(card));
+      const orbitProjects = [
+        {
+          name: 'ResumeIQ',
+          period: 'June 2026',
+          desc: 'Full-stack AI resume analyzer that scores resumes against job descriptions using TF-IDF cosine similarity + keyword gap analysis. Uses Groq LLaMA 70B to auto-rewrite weak bullet points with strong action verbs and quantified metrics (cut manual editing time ~80%). PDF parsing pipeline built with pdfplumber + spaCy NLP, scoring resumes across 4 dimensions out of 100. Frontend on Vercel, FastAPI backend on Render, PostgreSQL for persistence.',
+          tags: ['Next.js 14', 'FastAPI', 'Groq LLaMA 70B', 'PostgreSQL', 'Framer Motion', 'GSAP'],
+          links: [
+            { label: 'Live Demo', url: 'https://resume-iq-eight-self.vercel.app/', icon: 'play' },
+            { label: 'GitHub', url: 'https://github.com/jayeshbhoge3-jy/ResumeIQ', icon: 'github' }
+          ],
+          pos: { left: '10%', top: '56%' }
+        },
+        {
+          name: 'DevBoard Pro',
+          period: 'May 2026',
+          desc: 'Full-stack developer portfolio SaaS with GitHub OAuth (NextAuth.js) and Prisma + Neon PostgreSQL — 32 active users since launch. One-click AI bio generation via Groq LLaMA (bio writing time down from 10 min to under 3 sec). Live GitHub repo stats via GitHub REST API, real-time profile view tracking with Upstash Redis, and dynamic OG images via Vercel OG.',
+          tags: ['Next.js 14', 'TypeScript', 'PostgreSQL', 'Redis', 'Groq AI', 'Vercel'],
+          links: [
+            { label: 'Live Demo', url: 'https://devboard-pro-fv7x.vercel.app/', icon: 'play' },
+            { label: 'GitHub', url: 'https://github.com/jayeshbhoge3-jy/devboard-pro', icon: 'github' }
+          ],
+          pos: { left: '36%', top: '24%' }
+        },
+        {
+          name: 'Smart Surveillance',
+          period: 'Dec 2024 – May 2025',
+          desc: 'AI-powered missing child identification system using CNN + Multiclass SVM, achieving 95%+ face recognition accuracy on real-time video feeds. Flutter mobile app connected to a Flask REST API with real-time sync; Appwrite handles auth and face image matching. Backend containerized with Docker for scalable, modular identity matching.',
+          tags: ['Python', 'CNN', 'Flask', 'Flutter', 'Appwrite', 'Docker'],
+          links: [
+            { label: 'GitHub', url: 'https://github.com/jayeshbhoge3-jy/smart-surveillance-missing-child', icon: 'github' }
+          ],
+          pos: { left: '64%', top: '24%' }
+        },
+        {
+          name: 'AlgoVisualizer',
+          period: 'May 2024 – Nov 2024',
+          desc: 'Interactive C++/SFML tool to visualize sorting and pathfinding algorithms (QuickSort, MergeSort, Dijkstra, A*) in real time with live performance tracking. Uses OOP + multithreading for smooth rendering, with a modular architecture so new algorithms can be added without touching the core engine.',
+          tags: ['C++', 'SFML', 'OOP', 'Data Structures'],
+          links: [
+            { label: 'GitHub', url: 'https://github.com/jayeshbhoge3-jy/AlgoVisualizer', icon: 'github' }
+          ],
+          pos: { left: '90%', top: '56%' }
+        }
+      ];
 
-      // Scroll Button Actions
-      const getScrollAmount = () => {
-        // Calculate the width of one card + the gap to slide exactly one card length
-        const cardWidth = cards[0].offsetWidth;
-        const gap = parseFloat(window.getComputedStyle(track).gap) || 0;
-        return cardWidth + gap;
+      const ORBIT_ICONS = {
+        github: '<svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>',
+        play: '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>'
       };
 
-      nextBtn.addEventListener('click', () => {
-        track.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
+      // ---- Sound synthesis (Web Audio API) ----
+      let audioCtx = null;
+      let soundOn = true;
+      let droneOsc1 = null;
+      let droneOsc2 = null;
+      let droneGain = null;
+      const muteBtn = document.getElementById('orbitMuteBtn');
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            audioCtx = new AC();
+            startSpaceDrone(); 
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      // Continuous low space engine drone + Galaxy Shimmer
+      function startSpaceDrone() {
+        if (!audioCtx || droneOsc1) return;
+        
+        // Low Drone
+        droneOsc1 = audioCtx.createOscillator();
+        droneOsc2 = audioCtx.createOscillator();
+        droneGain = audioCtx.createGain();
+        
+        droneOsc1.type = 'sawtooth';
+        droneOsc1.frequency.value = 55;
+        droneOsc2.type = 'sine';
+        droneOsc2.frequency.value = 56.5;
+        
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 150;
+        
+        droneGain.gain.value = soundOn ? 0.04 : 0;
+        
+        droneOsc1.connect(filter);
+        droneOsc2.connect(filter);
+        filter.connect(droneGain);
+        droneGain.connect(audioCtx.destination);
+        
+        droneOsc1.start();
+        droneOsc2.start();
+
+        // Galaxy Shimmer (Ambient High Frequencies)
+        const shimmerOsc = audioCtx.createOscillator();
+        const shimmerGain = audioCtx.createGain();
+        shimmerOsc.type = 'sine';
+        shimmerOsc.frequency.value = 800;
+        
+        const lfo = audioCtx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.15; // Slow sweep
+        const lfoGain = audioCtx.createGain();
+        lfoGain.gain.value = 300; 
+        lfo.connect(lfoGain);
+        lfoGain.connect(shimmerOsc.frequency);
+        
+        shimmerGain.gain.value = soundOn ? 0.015 : 0; 
+        shimmerOsc.connect(shimmerGain);
+        shimmerGain.connect(audioCtx.destination);
+        
+        shimmerOsc.start();
+        lfo.start();
+        window.shimmerGainNode = shimmerGain; // Save to global for muting
+      }
+
+      function updateDroneVolume(isMoving) {
+        if (!droneGain || !soundOn) return;
+        const now = audioCtx.currentTime;
+        droneGain.gain.cancelScheduledValues(now);
+        if (isMoving) {
+          droneGain.gain.linearRampToValueAtTime(0.12, now + 0.5);
+        } else {
+          droneGain.gain.linearRampToValueAtTime(0.04, now + 1.5);
+        }
+      }
+
+      function playHoverBlip() {
+        if (!soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1500, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+        gain.gain.setValueAtTime(0.02, now); 
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      function playHoloOpen() {
+        if (!soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+        
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(300, now);
+        filter.frequency.linearRampToValueAtTime(2000, now + 0.3);
+        
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.06, now + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        
+        osc.connect(filter).connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      }
+
+      function playHoloClose() {
+        if (!soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.3);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      function playDockingSound() {
+        if (!soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        
+        const osc1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        osc1.type = 'square';
+        osc1.frequency.setValueAtTime(100, now);
+        osc1.frequency.exponentialRampToValueAtTime(30, now + 0.1);
+        gain1.gain.setValueAtTime(0, now);
+        gain1.gain.linearRampToValueAtTime(0.12, now + 0.02);
+        gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc1.connect(gain1).connect(audioCtx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.2);
+
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(880, now + 0.1);
+        osc2.frequency.setValueAtTime(1200, now + 0.2);
+        gain2.gain.setValueAtTime(0, now + 0.1);
+        gain2.gain.linearRampToValueAtTime(0.10, now + 0.12);
+        gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc2.connect(gain2).connect(audioCtx.destination);
+        osc2.start(now + 0.1);
+        osc2.stop(now + 0.5);
+      }
+
+      function playClick() {
+        if (!soundOn || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 220;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.09);
+      }
+
+      // Initialize audio context on first user interaction anywhere
+      const initAudioOnInteract = () => {
+        ensureAudio();
+        document.removeEventListener('click', initAudioOnInteract);
+        document.removeEventListener('keydown', initAudioOnInteract);
+      };
+      document.addEventListener('click', initAudioOnInteract);
+      document.addEventListener('keydown', initAudioOnInteract);
+
+      // Attach hover blips globally to UI elements
+      document.querySelectorAll('a, button, .orbit-node').forEach(el => {
+        el.addEventListener('mouseenter', playHoverBlip);
       });
 
-      prevBtn.addEventListener('click', () => {
-        track.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
+      if (muteBtn) {
+        muteBtn.addEventListener('click', () => {
+          ensureAudio();
+          soundOn = !soundOn;
+          muteBtn.style.opacity = soundOn ? '1' : '0.45';
+          muteBtn.title = soundOn ? 'Mute sounds' : 'Unmute sounds';
+          
+          if (droneGain) {
+            droneGain.gain.setTargetAtTime(soundOn ? 0.04 : 0, audioCtx.currentTime, 0.5);
+          }
+          if (window.shimmerGainNode) {
+            window.shimmerGainNode.gain.setTargetAtTime(soundOn ? 0.015 : 0, audioCtx.currentTime, 0.5);
+          }
+        });
+      }
+
+      // ---- Info board & Navigation ----
+      const boardText = document.getElementById('orbitBoardText');
+      const satellite = document.getElementById('orbitSatellite');
+      const nodes = document.querySelectorAll('.orbit-node');
+      let currentIndex = 0;
+      let isMoving = false;
+
+      function setBoard(msg) {
+        if (!boardText) return;
+        boardText.textContent = msg;
+        boardText.classList.remove('flicker');
+        void boardText.offsetWidth; // force reflow
+        boardText.classList.add('flicker');
+      }
+
+      function handleMoveStart() {
+        if (!isMoving) {
+            ensureAudio();
+            updateDroneVolume(true);
+        }
+      }
+
+      function moveToNode(index, autoOpen = false) {
+        if (isMoving || index < 0 || index >= orbitProjects.length) return;
+        isMoving = true;
+        currentIndex = index;
+        
+        const project = orbitProjects[index];
+        setBoard(`NEXT STOP: ${project.name.toUpperCase()}`);
+        
+        nodes.forEach(n => n.classList.remove('active'));
+        nodes[index].classList.add('active');
+
+        // Move satellite
+        satellite.style.left = project.pos.left;
+        satellite.style.top = project.pos.top;
+        satellite.classList.add('moving');
+
+        // Wait for CSS transition (1.2s now for bigger satellite)
+        setTimeout(() => {
+          satellite.classList.remove('moving');
+          updateDroneVolume(false); // Satellite stopped
+          playDockingSound();
+          isMoving = false;
+          if (autoOpen) openOrbitPopup(project);
+        }, 1200);
+      }
+
+      document.getElementById('orbitPrev').addEventListener('click', () => {
+        handleMoveStart();
+        if (currentIndex > 0) moveToNode(currentIndex - 1, true);
       });
+      document.getElementById('orbitNext').addEventListener('click', () => {
+        handleMoveStart();
+        if (currentIndex < orbitProjects.length - 1) moveToNode(currentIndex + 1, true);
+      });
+
+      // Keyboard navigation
+      orbitWrap.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' && currentIndex < orbitProjects.length - 1) { handleMoveStart(); moveToNode(currentIndex + 1, true); }
+        if (e.key === 'ArrowLeft' && currentIndex > 0) { handleMoveStart(); moveToNode(currentIndex - 1, true); }
+      });
+
+      nodes.forEach((btn) => {
+        const idx = parseInt(btn.dataset.index, 10);
+        btn.addEventListener('click', () => {
+          handleMoveStart();
+          if (currentIndex !== idx) {
+            moveToNode(idx, true);
+          } else {
+            openOrbitPopup(orbitProjects[idx]);
+          }
+        });
+      });
+
+      // ---- Popup elements ----
+      const overlay = document.getElementById('orbitPopupOverlay');
+      const popupClose = document.getElementById('orbitPopupClose');
+      const popupTitle = document.getElementById('orbitPopupTitle');
+      const popupPeriod = document.getElementById('orbitPopupPeriod');
+      const popupDesc = document.getElementById('orbitPopupDesc');
+      const popupTags = document.getElementById('orbitPopupTags');
+      const popupLinks = document.getElementById('orbitPopupLinks');
+
+      function openOrbitPopup(project) {
+        playHoloOpen();
+        popupTitle.textContent = project.name;
+        popupPeriod.textContent = project.period;
+        popupDesc.textContent = project.desc;
+        popupTags.innerHTML = project.tags.map(t => `<span class="tag">${t}</span>`).join('');
+        popupLinks.innerHTML = project.links.map(l =>
+          `<a href="${l.url}" target="_blank" rel="noopener">${ORBIT_ICONS[l.icon] || ''}${l.label}</a>`
+        ).join('');
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeOrbitPopup() {
+        playHoloClose();
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+
+      if (popupClose) popupClose.addEventListener('click', closeOrbitPopup);
+      if (overlay) {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) closeOrbitPopup();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay && overlay.classList.contains('active')) closeOrbitPopup();
+      });
+
+      // Initialize satellite at node 0
+      setTimeout(() => {
+        satellite.style.left = orbitProjects[0].pos.left;
+        satellite.style.top = orbitProjects[0].pos.top;
+        nodes[0].classList.add('active');
+      }, 100);
+
     })();
 
     // ── 4. HAMBURGER MENU ──
